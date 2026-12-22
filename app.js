@@ -191,7 +191,6 @@ const FALLBACK_QUESTIONS = [
     {cat:7,q:"Qual è il videogioco più venduto di tutti i tempi?",opts:["Tetris","Grand Theft Auto V","Minecraft","Fortnite"],a:2},
     {cat:7,q:"Quale azienda produce le console PlayStation?",opts:["Nintendo","Microsoft","Sony","Sega"],a:2}
 ];
-
 const PAWN_COLORS = ["#ef4444","#38bdf8","#10b981","#f59e0b"];
 const TARGET_SCORE = 15, TOTAL_TILES = 24;
 let CATEGORIES = [], onlinePool = {}, players = [], currentPlayerIdx = 0;
