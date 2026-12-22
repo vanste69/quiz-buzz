@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Outsmarted Buzz! Quiz Show</title>
+    <style id="app-style"></style>
+</head>
+<body>
+
+    <div id="setup-screen">
+        <h1>OUTSMARTED</h1>
+        <p class="subtitle">Buzz! USB &amp; Voice Quiz Show (Obiettivo 15 Punti)</p>
+        
+        <button class="btn btn-usb" onclick="connectBuzzControllers()">COLLEGA CONTROLLER BUZZ! (USB)</button>
+        <div class="usb-status" id="usb-status">Controller: Non collegati (puoi usare anche il touch)</div>
+
+        <input type="text" class="player-input" id="p0" value="Giocatore 1" placeholder="Nome Giocatore 1">
+        <input type="text" class="player-input" id="p1" value="Giocatore 2" placeholder="Nome Giocatore 2">
+        <input type="text" class="player-input" id="p2" placeholder="Giocatore 3 (Opzionale)">
+        <input type="text" class="player-input" id="p3" placeholder="Giocatore 4 (Opzionale)">
+
+        <div class="section-box">
+            <div class="section-title">Scegli esattamente 6 categorie:</div>
+            <div class="cat-grid" id="category-selector"></div>
+        </div>
+
+        <div class="section-box">
+            <div class="section-title">Difficolta Domande Online:</div>
+            <select class="diff-select" id="difficulty-select">
+                <option value="">Mista (Tutte le difficolta)</option>
+                <option value="easy">Facile</option>
+                <option value="medium">Media</option>
+                <option value="hard">Difficile</option>
+            </select>
+        </div>
+
+        <button class="btn" id="start-btn" onclick="startGame()">INIZIA PARTITA</button>
+    </div>
+
+    <div id="game-screen">
+        <div class="players-panel">
+            <div class="target-banner">OBIETTIVO: 15 PUNTI (+1 / -2)</div>
+            <div id="players-list"></div>
+            <button class="btn btn-end" onclick="endGameNow()">TERMINA PARTITA E VEDI PODIO</button>
+        </div>
+        <div class="board-area">
+            <div class="status-msg" id="status-msg">Tocca a Giocatore 1!</div>
+            <div class="board" id="board">
+                <div class="tile center">SFIDA<br>FINALE</div>
+            </div>
+            <div class="controls">
+                <div class="dice-box" id="dice-display">DADO</div>
+                <button class="btn" id="roll-btn" onclick="rollDice()">LANCIA IL DADO</button>
+                <div class="voice-hint" id="voice-hint">Di' "Prossima domanda" o premi il tasto rosso per lanciare</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="quiz-modal">
+        <div class="quiz-card">
+            <div class="quiz-header" id="quiz-header">
+                <span id="quiz-category">CATEGORIA</span>
+                <span id="quiz-timer">20s</span>
+            </div>
+            <div class="timer-bar" id="timer-bar"></div>
+            <div class="buzz-banner buzz-reading" id="buzz-banner">LETTURA DOMANDA...</div>
+            <div class="quiz-body">
+                <div class="question-text" id="question-text">Domanda...</div>
+                <div class="options-grid" id="options-grid"></div>
+                <button class="skip-btn" id="skip-read-btn" onclick="skipReading()">Salta lettura (o di' "Salta")</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="victory-modal">
+        <div class="victory-card">
+            <div class="trophy">VITTORIA</div>
+            <div class="winner-title" id="winner-name">VINCITORE!</div>
+            <p class="winner-sub" id="winner-subtitle">Campione della serata!</p>
+            <div class="podium-list" id="podium-list"></div>
+            <button class="btn" onclick="location.reload()">NUOVA PARTITA</button>
+        </div>
+    </div>
+<style>
+    :root { --bg-dark: #0f172a; --card-bg: #1e293b; --text-light: #f8fafc; --accent: #38bdf8; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%); color: var(--text-light); min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+    #setup-screen { max-width: 560px; width: 94%; margin: 20px auto; background: var(--card-bg); padding: 1.5rem; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); text-align: center; border: 1px solid #334155; }
+    h1 { font-size: 2rem; margin-bottom: 0.2rem; background: linear-gradient(90deg, #38bdf8, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .subtitle { color: #94a3b8; margin-bottom: 12px; font-size: 0.9rem; }
+    .player-input { width: 100%; padding: 11px 14px; margin: 6px 0; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: white; font-size: 1rem; }
+    .section-box { margin: 14px 0; text-align: left; background: #0f172a; padding: 12px; border-radius: 10px; border: 1px solid #334155; }
+    .section-title { font-size: 0.85rem; color: #94a3b8; margin-bottom: 8px; font-weight: bold; text-transform: uppercase; }
+    .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .cat-label { display: flex; align-items: center; gap: 8px; background: #1e293b; padding: 7px 10px; border-radius: 6px; border: 1px solid #334155; cursor: pointer; font-size: 0.85rem; }
+    select.diff-select { width: 100%; padding: 10px; border-radius: 8px; background: #1e293b; color: white; border: 1px solid #475569; font-size: 0.95rem; }
+    .btn { background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; border: none; padding: 14px 20px; font-size: 1.05rem; border-radius: 8px; cursor: pointer; font-weight: bold; margin-top: 10px; width: 100%; transition: 0.15s; }
+    .btn:hover:not(:disabled) { filter: brightness(1.1); }
+    .btn-usb { background: linear-gradient(135deg, #f59e0b, #d97706); margin-bottom: 5px; }
+    .btn-end { background: linear-gradient(135deg, #ef4444, #b91c1c); padding: 10px; font-size: 0.9rem; margin-top: 15px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .usb-status { font-size: 0.8rem; color: #94a3b8; margin-bottom: 10px; }
+    #game-screen { display: none; width: 100%; max-width: 1200px; padding: 15px; grid-template-columns: 320px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 850px) { #game-screen { grid-template-columns: 1fr; } }
+    .players-panel { background: var(--card-bg); padding: 15px; border-radius: 16px; border: 1px solid #334155; }
+    .target-banner { text-align: center; font-size: 0.8rem; color: #38bdf8; background: #0f172a; padding: 6px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #334155; font-weight: bold; }
+    .player-card { padding: 12px; border-radius: 10px; margin-bottom: 10px; background: #0f172a; border: 2px solid transparent; transition: 0.2s; }
+    .player-card.active { border-color: var(--accent); box-shadow: 0 0 15px rgba(56, 189, 248, 0.3); }
+    .player-header { display: flex; justify-content: space-between; align-items: center; font-weight: bold; margin-bottom: 8px; }
+    .score-badge { background: #1e293b; padding: 4px 10px; border-radius: 20px; font-size: 0.95rem; border: 1px solid #475569; color: #38bdf8; }
+    .wedges { display: flex; gap: 6px; align-items: center; }
+    .wedge { width: 20px; height: 20px; border-radius: 50%; background: #334155; border: 2px solid #475569; }
+    .board-area { display: flex; flex-direction: column; align-items: center; background: var(--card-bg); padding: 15px; border-radius: 16px; border: 1px solid #334155; }
+    .board { position: relative; width: 350px; height: 350px; border-radius: 50%; margin: 15px 0; }
+    @media (max-width: 420px) { .board { width: 290px; height: 290px; } }
+    .tile { position: absolute; width: 36px; height: 36px; border-radius: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.75rem; border: 2px solid rgba(255,255,255,0.25); }
+    .tile.hq { width: 46px; height: 46px; border: 3px solid white; font-size: 1rem; z-index: 2; }
+    .tile.center { top: 50%; left: 50%; width: 72px; height: 72px; background: radial-gradient(circle, #fff, #94a3b8); color: #0f172a; font-weight: 900; border: 4px solid var(--accent); text-align: center; font-size: 0.68rem; }
+    .pawn { position: absolute; width: 16px; height: 16px; border-radius: 50%; border: 2px solid white; transition: all 0.4s ease; z-index: 10; }
+    .controls { text-align: center; width: 100%; max-width: 350px; }
+    .dice-box { font-size: 2.5rem; margin: 8px 0; height: 56px; display: flex; align-items: center; justify-content: center; background: #0f172a; border-radius: 12px; border: 2px solid #334155; }
+    .status-msg { margin-bottom: 8px; font-size: 1rem; color: #cbd5e1; min-height: 24px; }
+    .voice-hint { font-size: 0.8rem; color: #94a3b8; margin-top: 8px; }
+    #quiz-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92); backdrop-filter: blur(5px); z-index: 100; align-items: center; justify-content: center; padding: 15px; }
+    .quiz-card { background: var(--card-bg); max-width: 600px; width: 100%; border-radius: 20px; overflow: hidden; border: 2px solid #475569; }
+    .quiz-header { padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 1.05rem; }
+    .timer-bar { height: 6px; background: white; width: 100%; transition: width 1s linear; }
+    .buzz-banner { padding: 14px; text-align: center; font-weight: 900; font-size: 1.15rem; letter-spacing: 0.5px; cursor: pointer; }
+    .buzz-reading { background: #6d28d9; color: white; }
+    .buzz-wait { background: #b91c1c; color: white; }
+    .buzz-ready { background: #15803d; color: white; animation: flashGreen 0.5s; }
+    .buzz-locked { background: #0284c7; color: white; }
+    @keyframes flashGreen { 0% { transform: scale(1.04); } 100% { transform: scale(1); } }
+    .quiz-body { padding: 20px; text-align: center; }
+    .question-text { font-size: 1.25rem; margin-bottom: 18px; line-height: 1.4; text-align: left; }
+    .options-grid { display: grid; gap: 10px; }
+    .option-btn { background: #0f172a; border: 2px solid #334155; color: white; padding: 13px; border-radius: 12px; font-size: 1rem; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 12px; }
+    .option-btn.disabled-opts { opacity: 0.45; pointer-events: none; }
+    .option-btn.correct { background: #16a34a !important; border-color: #4ade80 !important; opacity: 1 !important; }
+    .option-btn.wrong { background: #dc2626 !important; border-color: #f87171 !important; opacity: 1 !important; }
+    .buzz-dot { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; border: 2px solid white; }
+    .dot-0 { background: #3b82f6; }
+    .dot-1 { background: #f97316; }
+    .dot-2 { background: #22c55e; }
+    .dot-3 { background: #eab308; }
+    .skip-btn { background: transparent; border: 1px solid #64748b; color: #cbd5e1; padding: 8px 14px; border-radius: 8px; font-size: 0.85rem; margin-top: 14px; cursor: pointer; display: none; }
+    #victory-modal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.96); z-index: 200; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+    .victory-card { background: var(--card-bg); max-width: 500px; width: 100%; border-radius: 24px; padding: 30px; border: 3px solid #eab308; box-shadow: 0 0 40px rgba(234, 179, 8, 0.4); }
+    .trophy { font-size: 3rem; font-weight: 900; color: #eab308; margin-bottom: 10px; }
+    .winner-title { font-size: 2rem; font-weight: 900; color: #eab308; margin-bottom: 5px; }
+    .winner-sub { color: #cbd5e1; }
+    .podium-list { margin: 20px 0; text-align: left; }
+    .podium-row { display: flex; justify-content: space-between; padding: 12px 15px; background: #0f172a; border-radius: 10px; margin-bottom: 8px; font-weight: bold; border: 1px solid #334155; }
+    .podium-row.first { border-color: #eab308; background: rgba(234, 179, 8, 0.15); font-size: 1.15rem; }
+</style>
+<script>
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playTone(freq, type, duration, delay = 0, vol = 0.3) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + duration);
+    }
+    function playGoSound() {
+        playTone(523.25, 'triangle', 0.15, 0);
+        playTone(659.25, 'triangle', 0.15, 0.1);
+        playTone(783.99, 'triangle', 0.15, 0.2);
+        playTone(1046.50, 'sine', 0.5, 0.3);
+    }
+    function playBuzzSound() {
+        playTone(440, 'sawtooth', 0.15, 0);
+        playTone(880, 'sawtooth', 0.3, 0.1);
+    }
+    function playWrongSound() {
+        playTone(220, 'sawtooth', 0.25, 0);
+        playTone(150, 'sawtooth', 0.4, 0.2);
+    }
+    function playChampionsAnthem() {
+        const notes = [
+            { f: 349.23, d: 0.9, t: 0.0 }, { f: 329.63, d: 0.35, t: 0.95 },
+            { f: 349.23, d: 0.35, t: 1.35 }, { f: 329.63, d: 0.65, t: 1.75 },
+            { f: 261.63, d: 0.65, t: 2.45 }, { f: 220.00, d: 0.45, t: 3.15 },
+            { f: 293.66, d: 0.45, t: 3.65 }, { f: 220.00, d: 1.1, t: 4.15 },
+            { f: 261.63, d: 0.4, t: 5.5 }, { f: 349.23, d: 0.8, t: 5.95 },
+            { f: 392.00, d: 0.4, t: 6.8 }, { f: 440.00, d: 0.7, t: 7.25 },
+            { f: 523.25, d: 0.5, t: 8.0 }, { f: 440.00, d: 0.4, t: 8.55 },
+            { f: 293.66, d: 0.4, t: 9.0 }, { f: 329.63, d: 0.4, t: 9.45 },
+            { f: 293.66, d: 1.4, t: 9.9 }
+        ];
+        notes.forEach(n => {
+            playTone(n.f, 'triangle', n.d, n.t, 0.35);
+            playTone(n.f / 2, 'sine', n.d, n.t, 0.25);
+        });
+    }
+    function speakPromise(text, rate = 1.05) {
+        return new Promise((resolve) => {
+            if (!('speechSynthesis' in window)) { resolve(); return; }
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'it-IT';
+            utter.rate = rate;
+            utter.onend = () => resolve();
+            utter.onerror = () => resolve();
+            window.speechSynthesis.speak(utter);
+        });
+    }
+    function speakQuick(text) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'it-IT';
+            utter.rate = 1.15;
+            window.speechSynthesis.speak(utter);
+        }
+    }
+
+    let recognition = null;
+    function initVoiceCommands() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            document.getElementById('voice-hint').innerText = "Premi il tasto rosso sul controller di turno per lanciare";
+            return;
+        }
+        recognition = new SpeechRecognition();
+        recognition.lang = 'it-IT';
+        recognition.continuous = true;
+        recognition.interimResults = false;
+        recognition.onresult = (event) => {
+            const last = event.results.length - 1;
+            const command = event.results[last][0].transcript.trim().toLowerCase();
+            const rollBtn = document.getElementById('roll-btn');
+            const modalOpen = document.getElementById('quiz-modal').style.display === 'flex';
+            if (!modalOpen && !rollBtn.disabled) {
+                if (command.includes("prossima") || command.includes("domanda") || command.includes("lancia") || command.includes("dado") || command.includes("tira")) {
+                    rollBtn.click();
+                }
+            }
+            if (modalOpen && buzzState === "READING") {
+                if (command.includes("salta") || command.includes("basta") || command.includes("countdown")) {
+                    skipReading();
+                }
+            }
+        };
+        recognition.onend = () => {
+            if (document.getElementById('game-screen').style.display === 'grid' && !gameEnded) {
+                try { recognition.start(); } catch (e) {}
+            }
+        };
+        try { recognition.start(); } catch (e) {}
+    }
+
+    let buzzDevice = null;
+    let buzzState = "IDLE";
+    let buzzedPlayerIdx = -1;
+
+    async function connectBuzzControllers() {
+        if (!("hid" in navigator)) {
+            alert("WebHID non supportato. Usa Google Chrome in HTTPS o localhost.");
+            return;
+        }
+        try {
+            const devices = await navigator.hid.requestDevice({ filters: [{ vendorId: 0x054c }] });
+            if (devices.length > 0) {
+                buzzDevice = devices[0];
+                await buzzDevice.open();
+                document.getElementById('usb-status').innerText = "Controller Buzz! collegati!";
+                document.getElementById('usb-status').style.color = "#4ade80";
+                setBuzzLEDs([true, true, true, true]);
+                setTimeout(() => setBuzzLEDs([false, false, false, false]), 800);
+                buzzDevice.addEventListener("inputreport", handleBuzzInput);
+            }
+        } catch (e) {
+            alert("Errore connessione controller: " + e.message);
+        }
+    }
+
+    async function setBuzzLEDs(states) {
+        if (!buzzDevice || !buzzDevice.opened) return;
+        try {
+            const data = new Uint8Array([0x00, states[0] ? 0xFF : 0x00, states[1] ? 0xFF : 0x00, states[2] ? 0xFF : 0x00, states[3] ? 0xFF : 0x00, 0x00, 0x00]);
+            await buzzDevice.sendReport(0x00, data);
+        } catch (e) {}
+    }
+
+    function handleBuzzInput(event) {
+        if (gameEnded) return;
+        const data = new Uint8Array(event.data.buffer);
+        const b2 = data[2], b3 = data[3], b4 = data[4];
+        const buttons = [
+            { red: !!(b2 & 0x01), yellow: !!(b2 & 0x02), green: !!(b2 & 0x04), orange: !!(b2 & 0x08), blue: !!(b2 & 0x10) },
+            { red: !!(b2 & 0x20), yellow: !!(b2 & 0x40), green: !!(b2 & 0x80), orange: !!(b3 & 0x01), blue: !!(b3 & 0x02) },
+            { red: !!(b3 & 0x04), yellow: !!(b3 & 0x08), green: !!(b3 & 0x10), orange: !!(b3 & 0x20), blue: !!(b3 & 0x40) },
+            { red: !!(b3 & 0x80), yellow: !!(b4 & 0x01), green: !!(b4 & 0x02), orange: !!(b4 & 0x04), blue: !!(b4 & 0x08) }
+        ];
+        const modalOpen = document.getElementById('quiz-modal').style.display === 'flex';
+        const rollBtn = document.getElementById('roll-btn');
+        if (!modalOpen && !rollBtn.disabled && players[currentPlayerIdx]) {
+            const turnOrigIdx = players[currentPlayerIdx].origIdx;
+            if (buttons[turnOrigIdx] && buttons[turnOrigIdx].red) { rollBtn.click(); return; }
+        }
+        if (buzzState === "OPEN") {
+            for (let i = 0; i < players.length; i++) {
+                const origIdx = players[i].origIdx;
+                if (buttons[origIdx] && buttons[origIdx].red) { triggerBuzzIn(i); return; }
+            }
+        }
+        if (buzzState === "LOCKED" && buzzedPlayerIdx !== -1) {
+            const origIdx = players[buzzedPlayerIdx].origIdx;
+            const b = buttons[origIdx];
+            if (!b) return;
+            if (b.blue) clickOptionByIndex(0);
+            else if (b.orange) clickOptionByIndex(1);
+            else if (b.green) clickOptionByIndex(2);
+            else if (b.yellow) clickOptionByIndex(3);
+        }
+    }
+
+    function clickOptionByIndex(optIdx) {
+        const btns = document.querySelectorAll('.option-btn');
+        if (btns[optIdx] && !btns[optIdx].disabled) btns[optIdx].click();
+    }
+
+    const ALL_CATEGORIES = [
+        { id: 0, otdb: 23, name: "Storia", color: "#eab308", icon: "ST" },
+        { id: 1, otdb: 17, name: "Scienza e Natura", color: "#22c55e", icon: "SC" },
+        { id: 2, otdb: 22, name: "Geografia", color: "#3b82f6", icon: "GE" },
+        { id: 3, otdb: 25, name: "Arte e Cultura", color: "#a855f7", icon: "AR" },
+        { id: 4, otdb: 11, name: "Cinema e TV", color: "#ec4899", icon: "CI" },
+        { id: 5, otdb: 21, name: "Sport", color: "#f97316", icon: "SP" },
+        { id: 6, otdb: 12, name: "Musica", color: "#06b6d4", icon: "MU" },
+        { id: 7, otdb: 15, name: "Videogiochi", color: "#6366f1", icon: "VG" }
+    ];
+
+    const FALLBACK_QUESTIONS = [
+        { cat: 0, q: "In che anno e caduto il Muro di Berlino?", opts: ["1987", "1989", "1991", "1985"], a: 1 },
+        { cat: 0, q: "Chi fu il primo imperatore romano?", opts: ["Giulio Cesare", "Nerone", "Augusto", "Traiano"], a: 2 },
+        { cat: 1, q: "Qual e il simbolo chimico dell'Oro?", opts: ["Ag", "Fe", "Au", "Or"], a: 2 },
+        { cat: 1, q: "Qual e il pianeta piu grande del Sistema Solare?", opts: ["Saturno", "Giove", "Nettuno", "Urano"], a: 1 },
+        { cat: 2, q: "Qual e la capitale dell'Australia?", opts: ["Sydney", "Melbourne", "Canberra", "Perth"], a: 2 },
+        { cat: 2, q: "Qual e il fiume piu lungo del mondo?", opts: ["Nilo", "Rio delle Amazzoni", "Mississippi", "Yangtze"], a: 0 },
+        { cat: 3, q: "Chi ha dipinto La notte stellata?", opts: ["Monet", "Picasso", "Van Gogh", "Dali"], a: 2 },
+        { cat: 3, q: "Dove si trova il museo del Louvre?", opts: ["Londra", "Madrid", "Parigi", "Roma"], a: 2 },
+        { cat: 4, q: "Chi ha diretto il film Titanic del 1997?", opts: ["Steven Spielberg", "James Cameron", "Christopher Nolan", "Martin Scorsese"], a: 1 },
+        { cat: 4, q: "Chi interpreta Iron Man nel Marvel Cinematic Universe?", opts: ["Chris Evans", "Robert Downey Jr.", "Mark Ruffalo", "Chris Hemsworth"], a: 1 },
+{ cat: 5, q: "Quanti giocatori ci sono in campo per squadra nella pallavolo?", opts: ["5", "6", "7", "11"], a: 1 },
+{ cat: 5, q: "Chi ha vinto piu Palloni d'Oro nella storia del calcio?", opts: ["Cristiano Ronaldo", "Pele", "Lionel Messi", "Maradona"], a: 2 },
+{ cat: 6, q: "Chi era il cantante principale dei Queen?", opts: ["David Bowie", "Freddie Mercury", "Elton John", "George Michael"], a: 1 },
+{ cat: 6, q: "Quante corde ha una chitarra classica standard?", opts: ["4", "5", "6", "7"], a: 2 },
+{ cat: 7, q: "Qual e il videogioco piu venduto di tutti i tempi?", opts: ["Tetris", "Grand Theft Auto V", "Minecraft", "Fortnite"], a: 2 },
+{ cat: 7, q: "Quale azienda produce le console PlayStation?", opts: ["Nintendo", "Microsoft", "Sony", "Sega"], a: 2 }
+];
+const PAWN_COLORS = ["#ef4444", "#38bdf8", "#10b981", "#f59e0b"];
+const TARGET_SCORE = 15;
+let CATEGORIES = [];
+let onlinePool = {};
+let players = [];
+let currentPlayerIdx = 0;
+const TOTAL_TILES = 24;
+let timerInterval, countdownInterval;
+let currentQuizData = {};
+let readingAborted = false;
+let gameEnded = false;
+window.addEventListener('DOMContentLoaded', () => {
+const container = document.getElementById('category-selector');
+ALL_CATEGORIES.forEach((cat, index) => {
+const checked = index < 6 ? "checked" : "";
+container.innerHTML += '<input type="checkbox" class="cat-checkbox" value="' + cat.id + '" ' + checked + ' onchange="limitCategories(this)">' + cat.name + '';
+});
+});
+function limitCategories(checkbox) {
+const checked = document.querySelectorAll('.cat-checkbox:checked');
+if (checked.length > 6) {
+checkbox.checked = false;
+alert("Puoi selezionare al massimo 6 categorie!");
+}
+}
+async function fetchOnlineQuestions(selectedCats, difficulty) {
+for (const cat of selectedCats) {
+try {
+const diffParam = difficulty ? '&difficulty=' + difficulty : '';
+const res = await fetch('opentdb.com' + cat.otdb + '&type=multiple' + diffParam);
+const data = await res.json();
+if (data.response_code === 0) onlinePool[cat.id] = data.results;
+} catch (e) {}
+}
+}
+function decodeHTML(html) {
+const txt = document.createElement("textarea");
+txt.innerHTML = html;
+return txt.value;
+}
+async function translateToItalian(text) {
+try {
+const url = 'googleapis.com' + encodeURIComponent(text);
+const res = await fetch(url);
+const data = await res.json();
+return data[0].map(item => item[0]).join('');
+} catch (e) { return text; }
+}
+async function startGame() {
+const selectedCheckboxes = Array.from(document.querySelectorAll('.cat-checkbox:checked'));
+if (selectedCheckboxes.length !== 6) { alert("Seleziona esattamente 6 categorie per iniziare!"); return; }
+CATEGORIES = selectedCheckboxes.map(cb => ALL_CATEGORIES.find(c => c.id === parseInt(cb.value)));
+if (audioCtx.state === 'suspended') audioCtx.resume();
+players = [];
+for (let i = 0; i < 4; i++) {
+const name = document.getElementById('p' + i).value.trim();
+if (name !== "") {
+players.push({ name: name, origIdx: i, color: PAWN_COLORS[i], pos: 0, score: 0, wedges: [false, false, false, false, false, false] });
+}
+}
+if (players.length < 2) { alert("Inserisci almeno 2 giocatori!"); return; }
+const startBtn = document.getElementById('start-btn');
+startBtn.disabled = true;
+startBtn.innerText = "SCARICAMENTO DOMANDE ONLINE...";
+const diff = document.getElementById('difficulty-select').value;
+await fetchOnlineQuestions(CATEGORIES, diff);
+document.getElementById('setup-screen').style.display = 'none';
+document.getElementById('game-screen').style.display = 'grid';
+buildBoard();
+updateTurnUI();
+initVoiceCommands();
+}
+function buildBoard() {
+const board = document.getElementById('board');
+const radius = board.offsetWidth / 2 - 28;
+const center = board.offsetWidth / 2;
+for (let i = 0; i < TOTAL_TILES; i++) {
+const angle = (i / TOTAL_TILES) * 2 * Math.PI - Math.PI / 2;
+const x = center + radius * Math.cos(angle);
+const y = center + radius * Math.sin(angle);
+const catIdx = i % 6;
+const isHQ = (i % 4 === 0);
+const tile = document.createElement('div');
+tile.className = 'tile' + (isHQ ? ' hq' : '');
+tile.style.left = x + 'px';
+tile.style.top = y + 'px';
+tile.style.backgroundColor = CATEGORIES[catIdx].color;
+tile.innerHTML = isHQ ? "★" : CATEGORIES[catIdx].icon;
+tile.dataset.cat = catIdx;
+tile.dataset.hq = isHQ;
+tile.id = 'tile-' + i;
+board.appendChild(tile);
+}
+players.forEach((p, idx) => {
+const pawn = document.createElement('div');
+pawn.className = 'pawn';
+pawn.id = 'pawn-' + idx;
+pawn.style.backgroundColor = p.color;
+board.appendChild(pawn);
+});
+updatePawnsPosition();
+}
+function updatePawnsPosition() {
+players.forEach((p, idx) => {
+const tile = document.getElementById('tile-' + p.pos);
+const pawn = document.getElementById('pawn-' + idx);
+const offset = (idx - 1.5) * 5;
+pawn.style.left = 'calc(' + tile.style.left + ' - 8px + ' + offset + 'px)';
+pawn.style.top = 'calc(' + tile.style.top + ' - 8px + ' + offset + 'px)';
+});
+}
+function renderPlayers() {
+const list = document.getElementById('players-list');
+list.innerHTML = '';
+players.forEach((p, idx) => {
+const wedgesHTML = p.wedges.map((has, wIdx) => '').join('');
+list.innerHTML += '● ' + p.name + '' + p.score + ' / ' + TARGET_SCORE + ' pt' + wedgesHTML + '' + p.wedges.filter(Boolean).length + '/6 ★';
+});
+}
+function updateTurnUI() {
+if (gameEnded) return;
+const p = players[currentPlayerIdx];
+const hasAllWedges = p.wedges.every(Boolean);
+document.getElementById('status-msg').innerHTML = hasAllWedges ? '' + p.name + ' lancia per la SFIDA FINALE!' : 'Tocca a ' + p.name + '! Lancia il dado.';
+document.getElementById('roll-btn').disabled = false;
+const leds = [false, false, false, false];
+leds[p.origIdx] = true;
+setBuzzLEDs(leds);
+renderPlayers();
+}
+function rollDice() {
+document.getElementById('roll-btn').disabled = true;
+setBuzzLEDs([false, false, false, false]);
+const diceBox = document.getElementById('dice-display');
+let rolls = 0;
+const anim = setInterval(() => {
+const rand = Math.floor(Math.random() * 6) + 1;
+diceBox.innerText = rand;
+rolls++;
+if (rolls > 10) { clearInterval(anim); movePlayer(rand); }
+}, 60);
+}
+function movePlayer(steps) {
+const p = players[currentPlayerIdx];
+if (p.wedges.every(Boolean)) { openQuestion(Math.floor(Math.random() * 6), true, true); return; }
+p.pos = (p.pos + steps) % TOTAL_TILES;
+updatePawnsPosition();
+const tile = document.getElementById('tile-' + p.pos);
+setTimeout(() => { openQuestion(parseInt(tile.dataset.cat), tile.dataset.hq === "true", false); }, 500);
+}
+async function openQuestion(catIdx, isHQ, isFinal) {
+const cat = CATEGORIES[catIdx];
+const header = document.getElementById('quiz-header');
+header.style.backgroundColor = cat.color;
+document.getElementById('quiz-category').innerText = isFinal ? "DOMANDA FINALE" : (isHQ ? "ANELLO: " + cat.name : cat.name);
+document.getElementById('question-text').innerText = "Traduzione domanda in corso...";
+document.getElementById('options-grid').innerHTML = '';
+document.getElementById('skip-read-btn').style.display = 'none';
+const banner = document.getElementById('buzz-banner');
+banner.className = "buzz-banner buzz-reading";
+banner.innerText = "PREPARAZIONE DOMANDA...";
+document.getElementById('quiz-modal').style.display = 'flex';
+let finalQuestion = "";
+let finalOptions = [];
+let correctIndex = 0;
+if (onlinePool[cat.id] && onlinePool[cat.id].length > 0) {
+const rawQ = onlinePool[cat.id].pop();
+const qEn = decodeHTML(rawQ.question);
+const correctEn = decodeHTML(rawQ.correct_answer);
+const incorrectEn = rawQ.incorrect_answers.map(a => decodeHTML(a));
+const allEn = [correctEn, ...incorrectEn].sort(() => Math.random() - 0.5);
+correctIndex = allEn.indexOf(correctEn);
+const translated = await Promise.all([translateToItalian(qEn), ...allEn.map(opt => translateToItalian(opt))]);
+finalQuestion = translated[0];
+finalOptions = translated.slice(1);
+} else {
+const localCatQs = FALLBACK_QUESTIONS.filter(q => q.cat === cat.id);
+const qObj = localCatQs[Math.floor(Math.random() * localCatQs.length)];
+finalQuestion = qObj.q;
+finalOptions = qObj.opts;
+correctIndex = qObj.a;
+}
+currentQuizData = { catIdx, isHQ, isFinal, correctIdx: correctIndex };
+document.getElementById('question-text').innerText = finalQuestion;
+const grid = document.getElementById('options-grid');
+grid.innerHTML = '';
+const colorNames = ["Blu", "Arancione", "Verde", "Giallo"];
+finalOptions.forEach((opt, idx) => {
+const btn = document.createElement('button');
+btn.className = 'option-btn disabled-opts';
+btn.innerHTML = ' ' + opt + '';
+btn.onclick = () => checkAnswer(idx, btn);
+grid.appendChild(btn);
+});
+readQuestionAndOptions(finalQuestion, finalOptions, colorNames);
+}
+async function readQuestionAndOptions(question, options, colorNames) {
+buzzState = "READING";
+readingAborted = false;
+const banner = document.getElementById('buzz-banner');
+banner.className = "buzz-banner buzz-reading";
+banner.innerText = "ASCOLTA LA DOMANDA E LE RISPOSTE...";
+document.getElementById('skip-read-btn').style.display = 'inline-block';
+const fullSpeech = question + ". ... " + colorNames[0] + ": " + options[0] + ". ... " + colorNames[1] + ": " + options[1] + ". ... " + colorNames[2] + ": " + options[2] + ". ... " + colorNames[3] + ": " + options[3] + ".";
+await speakPromise(fullSpeech, 1.05);
+if (!readingAborted && !gameEnded) {
+document.getElementById('skip-read-btn').style.display = 'none';
+startPreBuzzCountdown();
+}
+}
+function skipReading() {
+if (buzzState === "READING") {
+readingAborted = true;
+if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+document.getElementById('skip-read-btn').style.display = 'none';
+startPreBuzzCountdown();
+}
+}
+function startPreBuzzCountdown() {
+buzzState = "COUNTDOWN";
+buzzedPlayerIdx = -1;
+setBuzzLEDs([false, false, false, false]);
+const banner = document.getElementById('buzz-banner');
+banner.className = "buzz-banner buzz-wait";
+let prepTime = 3;
+banner.innerText = "PRONTI A PRENOTARVI... (" + prepTime + ")";
+speakQuick("3");
+playTone(300, 'sine', 0.1);
+clearInterval(countdownInterval);
+countdownInterval = setInterval(() => {
+prepTime--;
+if (prepTime > 0) {
+banner.innerText = "PRONTI A PRENOTARVI... (" + prepTime + ")";
+speakQuick(String(prepTime));
+playTone(300, 'sine', 0.1);
+} else {
+clearInterval(countdownInterval);
+openBuzzers();
+}
+}, 1000);
+}
+function openBuzzers() {
+buzzState = "OPEN";
+playGoSound();
+speakQuick("Via!");
+const banner = document.getElementById('buzz-banner');
+banner.className = "buzz-banner buzz-ready";
+banner.innerText = "VIA! SCHIACCIA IL PULSANTE ROSSO!";
+banner.onclick = () => { if (buzzState === "OPEN") triggerBuzzIn(currentPlayerIdx); };
+startAnswerTimer();
+}
+function triggerBuzzIn(playerIdx) {
+if (buzzState !== "OPEN") return;
+buzzState = "LOCKED";
+buzzedPlayerIdx = playerIdx;
+playBuzzSound();
+const p = players[playerIdx];
+const leds = [false, false, false, false];
+leds[p.origIdx] = true;
+setBuzzLEDs(leds);
+const banner = document.getElementById('buzz-banner');
+banner.className = "buzz-banner buzz-locked";
+banner.style.backgroundColor = p.color;
+banner.innerText = "RISPONDE: " + p.name.toUpperCase() + "!";
+speakQuick(p.name);
+document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('disabled-opts'));
+}
+function startAnswerTimer() {
+let timeLeft = 20;
+const timerText = document.getElementById('quiz-timer');
+const timerBar = document.getElementById('timer-bar');
+timerText.innerText = timeLeft + "s";
+timerBar.style.width = '100%';
+clearInterval(timerInterval);
+timerInterval = setInterval(() => {
+timeLeft--;
+timerText.innerText = timeLeft + "s";
+timerBar.style.width = ((timeLeft / 20) * 100) + "%";
+if (timeLeft <= 0) { clearInterval(timerInterval); checkAnswer(-1, null); }
+}, 1000);
+}
+function checkAnswer(selectedIdx, btnClicked) {
+if (buzzState !== "LOCKED" && selectedIdx !== -1) return;
+buzzState = "IDLE";
+clearInterval(timerInterval);
+if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+setBuzzLEDs([false, false, false, false]);
+const { catIdx, isHQ, isFinal, correctIdx } = currentQuizData;
+const buttons = document.querySelectorAll('.option-btn');
+buttons.forEach(b => b.disabled = true);
+const isCorrect = selectedIdx === correctIdx;
+if (btnClicked) btnClicked.classList.add(isCorrect ? 'correct' : 'wrong');
+if (!isCorrect) {
+playWrongSound();
+if (buttons[correctIdx]) buttons[correctIdx].classList.add('correct');
+}
+setTimeout(() => {
+document.getElementById('quiz-modal').style.display = 'none';
+if (buzzedPlayerIdx === -1) {
+currentPlayerIdx = (currentPlayerIdx + 1) % players.length;
+updateTurnUI();
+return;
+}
+const responder = players[buzzedPlayerIdx];
+if (isCorrect) {
+responder.score += 1;
+renderPlayers();
+if (responder.score >= TARGET_SCORE || isFinal) { declareWinner(responder); return; }
+currentPlayerIdx = buzzedPlayerIdx;
+if (isHQ && !responder.wedges[catIdx]) {
+responder.wedges[catIdx] = true;
+document.getElementById('status-msg').innerHTML = '' + responder.name + ' (+1 pt) conquista l anello ' + CATEGORIES[catIdx].name + '!';
+speakQuick("Esatto! Piu un punto e anello conquistato per " + responder.name);
+} else {
+document.getElementById('status-msg').innerHTML = 'Esatto! ' + responder.name + ' (+1 pt) conquista il turno e tira il dado!';
+speakQuick("Esatto! Piu un punto per " + responder.name);
+}
+renderPlayers();
+document.getElementById('roll-btn').disabled = false;
+const leds = [false, false, false, false];
+leds[responder.origIdx] = true;
+setBuzzLEDs(leds);
+} else {
+responder.score -= 2;
+speakQuick("Sbagliato! Meno due punti per " + responder.name);
+renderPlayers();
+currentPlayerIdx = (currentPlayerIdx + 1) % players.length;
+setTimeout(() => updateTurnUI(), 800);
+}
+}, 2000);
+}
+function endGameNow() {
+if (players.length === 0) return;
+const sorted = [...players].sort((a, b) => {
+if (b.score !== a.score) return b.score - a.score;
+return b.wedges.filter(Boolean).length - a.wedges.filter(Boolean).length;
+});
+declareWinner(sorted[0], sorted);
+}
+function declareWinner(winner, sortedList = null) {
+gameEnded = true;
+clearInterval(timerInterval);
+clearInterval(countdownInterval);
+if (recognition) { try { recognition.stop(); } catch (e) {} }
+document.getElementById('quiz-modal').style.display = 'none';
+document.getElementById('victory-modal').style.display = 'flex';
+const ranking = sortedList || [...players].sort((a, b) => b.score - a.score);
+document.getElementById('winner-name').innerText = winner.name.toUpperCase() + " VINCE!";
+document.getElementById('winner-subtitle').innerText = "Campione con " + winner.score + " punti e " + winner.wedges.filter(Boolean).length + " anelli!";
+const podiumHTML = ranking.map((p, idx) => {
+const medal = idx === 0 ? "1°" : (idx === 1 ? "2°" : (idx === 2 ? "3°" : (idx + 1) + "°"));
+return '' + medal + ' ' + p.name + '' + p.score + ' pt (' + p.wedges.filter(Boolean).length + ' ★)';
+}).join('');
+document.getElementById('podium-list').innerHTML = podiumHTML;
+playChampionsAnthem();
+speakQuick("Partita terminata! Il vincitore e " + winner.name + " con " + winner.score + " punti! Complimenti!");
+let flashCount = 0;
+const ledParty = setInterval(() => {
+const state = flashCount % 2 === 0;
+setBuzzLEDs([state, !state, state, !state]);
+flashCount++;
+if (flashCount > 16) { clearInterval(ledParty); setBuzzLEDs([false, false, false, false]); }
+}, 300);
+}
