@@ -304,15 +304,31 @@ function renderPlayers() {
     const l = document.getElementById('players-list');
     l.innerHTML = '';
     players.forEach((p, idx) => {
-        const wHTML = p.wedges.map((h, wI) => '<div class="wedge" style="' + (h ? 'background:' + CATEGORIES[wI].color + ';border-color:#fff' : '') + '"></div>').join('');
-        l.innerHTML += '<div class="player-card ' + (idx === currentPlayerIdx ? 'active' : '') + '"><div class="player-header"><span style="color:' + p.color + '">● ' + p.name + '</span><span class="score-badge">' + p.score + ' / ' + TARGET_SCORE + ' pt</span></div><div class="wedges">' + wHTML + '<span style="margin-left:auto;font-size:.85rem;color:#94a3b8">' + p.wedges.filter(Boolean).length + '/6 ★</span></div></div>';
+        const wHTML = p.wedges.map((h, wI) => {
+            const bg = h ? 'background:' + CATEGORIES[wI].color + ';border-color:#fff' : '';
+            return '<div class="wedge" style="' + bg + '"></div>';
+        }).join('');
+        const activeClass = idx === currentPlayerIdx ? 'active' : '';
+        const count = p.wedges.filter(Boolean).length;
+        l.innerHTML += '<div class="player-card ' + activeClass + '">' +
+            '<div class="player-header">' +
+                '<span style="color:' + p.color + '">● ' + p.name + '</span>' +
+                '<span class="score-badge">' + p.score + ' / ' + TARGET_SCORE + ' pt</span>' +
+            '</div>' +
+            '<div class="wedges">' + wHTML +
+                '<span style="margin-left:auto;font-size:.85rem;color:#94a3b8">' + count + '/6 ★</span>' +
+            '</div>' +
+        '</div>';
     });
 }
 
 function updateTurnUI() {
     if (gameEnded) return;
-    const p = players[currentPlayerIdx], allW = p.wedges.every(Boolean);
-    document.getElementById('status-msg').innerHTML = allW ? '<b>' + p.name + '</b> lancia per la SFIDA FINALE!' : 'Tocca a <b style="color:' + p.color + '">' + p.name + '</b>! Lancia il dado.';
+    const p = players[currentPlayerIdx];
+    const allW = p.wedges.every(Boolean);
+    document.getElementById('status-msg').innerHTML = allW
+        ? '<b>' + p.name + '</b> lancia per la SFIDA FINALE!'
+        : 'Tocca a <b style="color:' + p.color + '">' + p.name + '</b>! Lancia il dado.';
     document.getElementById('roll-btn').disabled = false;
     const leds = new Array(0, 0, 0, 0);
     leds[p.origIdx] = 1;
@@ -329,13 +345,19 @@ function rollDice() {
         const rand = Math.floor(Math.random() * 6) + 1;
         db.innerText = rand;
         r++;
-        if (r > 10) { clearInterval(anim); movePlayer(rand); }
+        if (r > 10) {
+            clearInterval(anim);
+            movePlayer(rand);
+        }
     }, 60);
 }
 
 function movePlayer(steps) {
     const p = players[currentPlayerIdx];
-    if (p.wedges.every(Boolean)) { openQuestion(Math.floor(Math.random() * 6), true, true); return; }
+    if (p.wedges.every(Boolean)) {
+        openQuestion(Math.floor(Math.random() * 6), true, true);
+        return;
+    }
     p.pos = (p.pos + steps) % TOTAL_TILES;
     updatePawnsPosition();
     const t = document.getElementById('tile-' + p.pos);
@@ -357,18 +379,22 @@ async function openQuestion(catIdx, isHQ, isFinal) {
     let fQ = "", fOpts = new Array(), cIdx = 0;
     if (onlinePool[cat.id] && onlinePool[cat.id].length > 0) {
         const raw = onlinePool[cat.id].pop();
-        const qEn = decodeHTML(raw.question), corEn = decodeHTML(raw.correct_answer), incEn = raw.incorrect_answers.map(decodeHTML);
+        const qEn = decodeHTML(raw.question);
+        const corEn = decodeHTML(raw.correct_answer);
+        const incEn = raw.incorrect_answers.map(decodeHTML);
         const allEn = new Array(corEn, ...incEn).sort(() => Math.random() - 0.5);
         cIdx = allEn.indexOf(corEn);
         const tr = await Promise.all(new Array(translateToItalian(qEn), ...allEn.map(translateToItalian)));
         fQ = tr[0];
         fOpts = tr.slice(1);
     } else {
-        const lQs = FALLBACK_QUESTIONS.filter(q => q.cat === cat.id), qO = lQs[Math.floor(Math.random() * lQs.length)];
+        const lQs = FALLBACK_QUESTIONS.filter(q => q.cat === cat.id);
+        const qO = lQs[Math.floor(Math.random() * lQs.length)];
         fQ = qO.q;
         fOpts = qO.opts;
         cIdx = qO.a;
     }
+
     currentQuizData = { catIdx, isHQ, isFinal, correctIdx: cIdx };
     document.getElementById('question-text').innerText = fQ;
     const g = document.getElementById('options-grid');
@@ -391,7 +417,11 @@ async function readQuestionAndOptions(q, opts, cNames) {
     b.className = "buzz-banner buzz-reading";
     b.innerText = "ASCOLTA LA DOMANDA E LE RISPOSTE...";
     document.getElementById('skip-read-btn').style.display = 'inline-block';
-    const speech = q + ". ... " + cNames[0] + ": " + opts[0] + ". ... " + cNames[1] + ": " + opts[1] + ". ... " + cNames[2] + ": " + opts[2] + ". ... " + cNames[3] + ": " + opts[3] + ".";
+    const speech = q + ". ... " +
+        cNames[0] + ": " + opts[0] + ". ... " +
+        cNames[1] + ": " + opts[1] + ". ... " +
+        cNames[2] + ": " + opts[2] + ". ... " +
+        cNames[3] + ": " + opts[3] + ".";
     await speakPromise(speech, 1.05);
     if (!readingAborted && !gameEnded) {
         document.getElementById('skip-read-btn').style.display = 'none';
@@ -431,7 +461,6 @@ function startPreBuzzCountdown() {
         }
     }, 1000);
 }
-
 function openBuzzers() {
     buzzState = "OPEN";
     playGoSound();
@@ -439,7 +468,9 @@ function openBuzzers() {
     const b = document.getElementById('buzz-banner');
     b.className = "buzz-banner buzz-ready";
     b.innerText = "VIA! SCHIACCIA IL PULSANTE ROSSO!";
-    b.onclick = () => { if (buzzState === "OPEN") triggerBuzzIn(currentPlayerIdx); };
+    b.onclick = () => {
+        if (buzzState === "OPEN") triggerBuzzIn(currentPlayerIdx);
+    };
     startAnswerTimer();
 }
 
@@ -448,7 +479,8 @@ function triggerBuzzIn(pIdx) {
     buzzState = "LOCKED";
     buzzedPlayerIdx = pIdx;
     playBuzzSound();
-    const p = players[pIdx], leds = new Array(0, 0, 0, 0);
+    const p = players[pIdx];
+    const leds = new Array(0, 0, 0, 0);
     leds[p.origIdx] = 1;
     setBuzzLEDs(leds);
     const b = document.getElementById('buzz-banner');
@@ -461,7 +493,8 @@ function triggerBuzzIn(pIdx) {
 
 function startAnswerTimer() {
     let t = 20;
-    const tt = document.getElementById('quiz-timer'), tb = document.getElementById('timer-bar');
+    const tt = document.getElementById('quiz-timer');
+    const tb = document.getElementById('timer-bar');
     tt.innerText = t + "s";
     tb.style.width = '100%';
     clearInterval(timerInterval);
@@ -469,7 +502,10 @@ function startAnswerTimer() {
         t--;
         tt.innerText = t + "s";
         tb.style.width = ((t / 20) * 100) + "%";
-        if (t <= 0) { clearInterval(timerInterval); checkAnswer(-1, null); }
+        if (t <= 0) {
+            clearInterval(timerInterval);
+            checkAnswer(-1, null);
+        }
     }, 1000);
 }
 
@@ -479,7 +515,8 @@ function checkAnswer(selIdx, btn) {
     clearInterval(timerInterval);
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     setBuzzLEDs(new Array(0, 0, 0, 0));
-    const { catIdx, isHQ, isFinal, correctIdx } = currentQuizData, btns = document.querySelectorAll('.option-btn');
+    const { catIdx, isHQ, isFinal, correctIdx } = currentQuizData;
+    const btns = document.querySelectorAll('.option-btn');
     btns.forEach(b => b.disabled = true);
     const ok = selIdx === correctIdx;
     if (btn) btn.classList.add(ok ? 'correct' : 'wrong');
@@ -498,11 +535,14 @@ function checkAnswer(selIdx, btn) {
         if (ok) {
             resp.score += 1;
             renderPlayers();
-            if (resp.score >= TARGET_SCORE || isFinal) { declareWinner(resp); return; }
+            if (resp.score >= TARGET_SCORE || isFinal) {
+                declareWinner(resp);
+                return;
+            }
             currentPlayerIdx = buzzedPlayerIdx;
             if (isHQ && !resp.wedges[catIdx]) {
                 resp.wedges[catIdx] = true;
-                document.getElementById('status-msg').innerHTML = '<b>' + resp.name + '</b> (+1 pt) conquista l anello ' + CATEGORIES[catIdx].name + '!';
+                document.getElementById('status-msg').innerHTML = '<b>' + resp.name + '</b> (+1 pt) conquista l\'anello ' + CATEGORIES[catIdx].name + '!';
                 speakQuick("Esatto! Più un punto e anello conquistato per " + resp.name);
             } else {
                 document.getElementById('status-msg').innerHTML = 'Esatto! <b>' + resp.name + '</b> (+1 pt) conquista il turno e tira il dado!';
@@ -525,7 +565,9 @@ function checkAnswer(selIdx, btn) {
 
 function endGameNow() {
     if (!players.length) return;
-    const s = new Array(...players).sort((a, b) => b.score !== a.score ? b.score - a.score : b.wedges.filter(Boolean).length - a.wedges.filter(Boolean).length);
+    const s = new Array(...players).sort((a, b) => {
+        return b.score !== a.score ? b.score - a.score : b.wedges.filter(Boolean).length - a.wedges.filter(Boolean).length;
+    });
     declareWinner(s[0], s);
 }
 
@@ -533,20 +575,32 @@ function declareWinner(w, sList = null) {
     gameEnded = true;
     clearInterval(timerInterval);
     clearInterval(countdownInterval);
-if (recognition) try { recognition.stop(); } catch(e) {}
-document.getElementById('quiz-modal').style.display = 'none';
-document.getElementById('victory-modal').style.display = 'flex';
-const rank = sList || new Array(...players).sort((a, b) => b.score - a.score);
-document.getElementById('winner-name').innerText = w.name.toUpperCase() + " VINCE!";
-document.getElementById('winner-subtitle').innerText = "Campione con " + w.score + " punti e " + w.wedges.filter(Boolean).length + " anelli!";
-document.getElementById('podium-list').innerHTML = rank.map((p, i) => '' + (i + 1) + '° ' + p.name + '' + p.score + ' pt (' + p.wedges.filter(Boolean).length + ' ★)').join('');
-playChampionsAnthem();
-speakQuick("Partita terminata! Il vincitore è " + w.name + " con " + w.score + " punti! Complimenti!");
-let fc = 0;
-const lp = setInterval(() => {
-const st = fc % 2 === 0 ? 1 : 0;
-setBuzzLEDs(new Array(st, 1 - st, st, 1 - st));
-fc++;
-if (fc > 16) { clearInterval(lp); setBuzzLEDs(new Array(0, 0, 0, 0)); }
-}, 300);
+    if (recognition) {
+        try { recognition.stop(); } catch (e) {}
+    }
+    document.getElementById('quiz-modal').style.display = 'none';
+    document.getElementById('victory-modal').style.display = 'flex';
+    const rank = sList || new Array(...players).sort((a, b) => b.score - a.score);
+    document.getElementById('winner-name').innerText = w.name.toUpperCase() + " VINCE!";
+    document.getElementById('winner-subtitle').innerText = "Campione con " + w.score + " punti e " + w.wedges.filter(Boolean).length + " anelli!";
+    document.getElementById('podium-list').innerHTML = rank.map((p, i) => {
+        const cls = i === 0 ? 'first' : '';
+        const count = p.wedges.filter(Boolean).length;
+        return '<div class="podium-row ' + cls + '">' +
+            '<span>' + (i + 1) + '° <span style="color:' + p.color + '">' + p.name + '</span></span>' +
+            '<span>' + p.score + ' pt (' + count + ' ★)</span>' +
+        '</div>';
+    }).join('');
+    playChampionsAnthem();
+    speakQuick("Partita terminata! Il vincitore è " + w.name + " con " + w.score + " punti! Complimenti!");
+    let fc = 0;
+    const lp = setInterval(() => {
+        const st = fc % 2 === 0 ? 1 : 0;
+        setBuzzLEDs(new Array(st, 1 - st, st, 1 - st));
+        fc++;
+        if (fc > 16) {
+            clearInterval(lp);
+            setBuzzLEDs(new Array(0, 0, 0, 0));
+        }
+    }, 300);
 }
