@@ -1,132 +1,25 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Outsmarted Buzz! PS2</title>
-<style>
-:root{--bg:#0f172a;--card:#1e293b;--txt:#f8fafc;--acc:#38bdf8}
-*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif}
-body{background:radial-gradient(circle at center,#1e293b 0%,#0f172a 100%);color:var(--txt);min-height:100vh;display:flex;flex-direction:column;align-items:center}
-#setup-screen{max-width:540px;width:94%;margin:20px auto;background:var(--card);padding:1.5rem;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.5);text-align:center;border:1px solid #334155}
-h1{font-size:2rem;margin-bottom:.2rem;background:linear-gradient(90deg,#38bdf8,#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.subtitle{color:#94a3b8;margin-bottom:12px;font-size:.9rem}
-.player-input{width:100%;padding:10px 14px;margin:5px 0;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:1rem}
-.section-box{margin:12px 0;text-align:left;background:#0f172a;padding:12px;border-radius:10px;border:1px solid #334155}
-.section-title{font-size:.8rem;color:#94a3b8;margin-bottom:8px;font-weight:700;text-transform:uppercase}
-.cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.cat-label{display:flex;align-items:center;gap:8px;background:#1e293b;padding:7px 10px;border-radius:6px;border:1px solid #334155;cursor:pointer;font-size:.85rem}
-select.diff-select{width:100%;padding:10px;border-radius:8px;background:#1e293b;color:#fff;border:1px solid #475569;font-size:.95rem}
-.btn{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;border:none;padding:14px 20px;font-size:1.05rem;border-radius:8px;cursor:pointer;font-weight:700;margin-top:10px;width:100%;transition:.15s}
-.btn:hover:not(:disabled){filter:brightness(1.1)}
-.btn-usb{background:linear-gradient(135deg,#f59e0b,#d97706);margin-bottom:5px}
-.btn-end{background:linear-gradient(135deg,#ef4444,#b91c1c);padding:10px;font-size:.9rem;margin-top:15px}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-.usb-status{font-size:.85rem;color:#94a3b8;margin-bottom:10px;font-weight:700}
-#game-screen{display:none;width:100%;max-width:1200px;padding:15px;grid-template-columns:320px 1fr;gap:20px;align-items:start}
-@media(max-width:850px){#game-screen{grid-template-columns:1fr}}
-.players-panel{background:var(--card);padding:15px;border-radius:16px;border:1px solid #334155}
-.target-banner{text-align:center;font-size:.8rem;color:#38bdf8;background:#0f172a;padding:6px;border-radius:8px;margin-bottom:10px;border:1px solid #334155;font-weight:700}
-.player-card{padding:12px;border-radius:10px;margin-bottom:10px;background:#0f172a;border:2px solid transparent;transition:.2s}
-.player-card.active{border-color:var(--acc);box-shadow:0 0 15px rgba(56,189,248,.3)}
-.player-header{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:8px}
-.score-badge{background:#1e293b;padding:4px 10px;border-radius:20px;font-size:.95rem;border:1px solid #475569;color:#38bdf8}
-.wedges{display:flex;gap:6px;align-items:center}
-.wedge{width:20px;height:20px;border-radius:50%;background:#334155;border:2px solid #475569}
-.board-area{display:flex;flex-direction:column;align-items:center;background:var(--card);padding:15px;border-radius:16px;border:1px solid #334155}
-.board{position:relative;width:380px;height:380px;border-radius:50%;margin:15px 0}
-.tile{position:absolute;width:38px;height:38px;border-radius:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.75rem;border:2px solid rgba(255,255,255,.25)}
-.tile.hq{width:48px;height:48px;border:3px solid #fff;font-size:1rem;z-index:2}
-.tile.center{top:50%;left:50%;width:76px;height:76px;background:radial-gradient(circle,#fff,#94a3b8);color:#0f172a;font-weight:900;border:4px solid var(--acc);text-align:center;font-size:.7rem}
-.pawn{position:absolute;width:16px;height:16px;border-radius:50%;border:2px solid #fff;transition:all .4s ease;z-index:10}
-.controls{text-align:center;width:100%;max-width:350px}
-.dice-box{font-size:2.5rem;margin:8px 0;height:56px;display:flex;align-items:center;justify-content:center;background:#0f172a;border-radius:12px;border:2px solid #334155}
-.status-msg{margin-bottom:8px;font-size:1.05rem;color:#cbd5e1;min-height:24px}
-.voice-hint{font-size:.8rem;color:#94a3b8;margin-top:8px}
-#quiz-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);backdrop-filter:blur(5px);z-index:100;align-items:center;justify-content:center;padding:15px}
-.quiz-card{background:var(--card);max-width:650px;width:100%;border-radius:20px;overflow:hidden;border:2px solid #475569}
-.quiz-header{padding:14px 20px;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:1.1rem}
-.timer-bar{height:6px;background:#fff;width:100%;transition:width 1s linear}
-.buzz-banner{padding:14px;text-align:center;font-weight:900;font-size:1.15rem;letter-spacing:.5px;cursor:pointer}
-.buzz-reading{background:#6d28d9;color:#fff}
-.buzz-wait{background:#b91c1c;color:#fff}
-.buzz-ready{background:#15803d;color:#fff;animation:flashGreen .5s}
-.buzz-locked{background:#0284c7;color:#fff}
-@keyframes flashGreen{0%{transform:scale(1.04)}100%{transform:scale(1)}}
-.quiz-body{padding:22px;text-align:center}
-.question-text{font-size:1.3rem;margin-bottom:18px;line-height:1.4;text-align:left}
-.options-grid{display:grid;gap:10px}
-.option-btn{background:#0f172a;border:2px solid #334155;color:#fff;padding:14px;border-radius:12px;font-size:1.05rem;text-align:left;cursor:pointer;display:flex;align-items:center;gap:12px}
-.option-btn.disabled-opts{opacity:.45;pointer-events:none}
-.option-btn.correct{background:#16a34a!important;border-color:#4ade80!important;opacity:1!important}
-.option-btn.wrong{background:#dc2626!important;border-color:#f87171!important;opacity:1!important}
-.buzz-dot{width:18px;height:18px;border-radius:50%;flex-shrink:0;border:2px solid #fff}
-.dot-0{background:#3b82f6}.dot-1{background:#f97316}.dot-2{background:#22c55e}.dot-3{background:#eab308}
-.skip-btn{background:transparent;border:1px solid #64748b;color:#cbd5e1;padding:8px 14px;border-radius:8px;font-size:.85rem;margin-top:14px;cursor:pointer;display:none}
-#victory-modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.96);z-index:200;align-items:center;justify-content:center;padding:20px;text-align:center}
-.victory-card{background:var(--card);max-width:500px;width:100%;border-radius:24px;padding:30px;border:3px solid #eab308;box-shadow:0 0 40px rgba(234,179,8,.4)}
-.trophy{font-size:3rem;font-weight:900;color:#eab308;margin-bottom:10px}
-.winner-title{font-size:2rem;font-weight:900;color:#eab308;margin-bottom:5px}
-.winner-sub{color:#cbd5e1}
-.podium-list{margin:20px 0;text-align:left}
-.podium-row{display:flex;justify-content:space-between;padding:12px 15px;background:#0f172a;border-radius:10px;margin-bottom:8px;font-weight:700;border:1px solid #334155}
-.podium-row.first{border-color:#eab308;background:rgba(234,179,8,.15);font-size:1.15rem}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Buzz PS2</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="setup-screen">
-<h1>OUTSMARTED</h1>
-<p class="subtitle">Edizione PC - Controller Buzz! PS2 (Obiettivo 15 Punti)</p>
-<button class="btn btn-usb" id="btn-usb">COLLEGA CONTROLLER BUZZ! PS2 (USB)</button>
-<div class="usb-status" id="usb-status">Stato Controller: Non collegati</div>
-<input type="text" class="player-input" id="p0" value="Giocatore 1" placeholder="Nome Giocatore 1">
-<input type="text" class="player-input" id="p1" value="Giocatore 2" placeholder="Nome Giocatore 2">
-<input type="text" class="player-input" id="p2" placeholder="Giocatore 3 (Opzionale)">
-<input type="text" class="player-input" id="p3" placeholder="Giocatore 4 (Opzionale)">
-<div class="section-box"><div class="section-title">Scegli esattamente 6 categorie:</div><div class="cat-grid" id="category-selector"></div></div>
-<div class="section-box"><div class="section-title">Difficoltà Domande Online:</div><select class="diff-select" id="difficulty-select"><option value="">Mista (Tutte le difficoltà)</option><option value="easy">Facile</option><option value="medium">Media</option><option value="hard">Difficile</option></select></div>
-<button class="btn" id="start-btn">INIZIA PARTITA</button>
-</div>
-
-<div id="game-screen">
-<div class="players-panel">
-<div class="target-banner">OBIETTIVO: 15 PUNTI (+1 / -2)</div>
-<div id="players-list"></div>
-<button class="btn btn-end" id="btn-end">TERMINA PARTITA E VEDI PODIO</button>
-</div>
-<div class="board-area">
-<div class="status-msg" id="status-msg">Tocca a Giocatore 1!</div>
-<div class="board" id="board"><div class="tile center">SFIDA<br>FINALE</div></div>
-<div class="controls">
-<div class="dice-box" id="dice-display">DADO</div>
-<button class="btn" id="roll-btn">LANCIA IL DADO</button>
-<div class="voice-hint" id="voice-hint">Di' "Prossima domanda" o premi il tasto rosso per lanciare</div>
-</div>
-</div>
-</div>
-
-<div id="quiz-modal">
-<div class="quiz-card">
-<div class="quiz-header" id="quiz-header"><span id="quiz-category">CATEGORIA</span><span id="quiz-timer">20s</span></div>
-<div class="timer-bar" id="timer-bar"></div>
-<div class="buzz-banner buzz-reading" id="buzz-banner">LETTURA DOMANDA...</div>
-<div class="quiz-body">
-<div class="question-text" id="question-text">Domanda...</div>
-<div class="options-grid" id="options-grid"></div>
-<button class="skip-btn" id="skip-read-btn">Salta lettura (o di' "Salta")</button>
-</div>
-</div>
-</div>
-
-<div id="victory-modal">
-<div class="victory-card">
-<div class="trophy">VITTORIA</div>
-<div class="winner-title" id="winner-name">VINCITORE!</div>
-<p class="winner-sub" id="winner-subtitle">Campione della serata!</p>
-<div class="podium-list" id="podium-list"></div>
-<button class="btn" id="btn-reload">NUOVA PARTITA</button>
-</div>
-</div>
-<script src="app.js"></script>
+    <main id="app-root">
+        <section id="setup-panel">
+            <h1>BUZZ QUIZ</h1>
+            <button id="usb-btn" type="button">Connetti Buzz USB</button>
+            <p id="usb-info">In attesa di connessione</p>
+            <div id="players-box">
+                <input type="text" id="name-0" value="Giocatore 1">
+                <input type="text" id="name-1" value="Giocatore 2">
+            </div>
+            <div id="cats-box"></div>
+            <button id="play-btn" type="button">Avvia Gioco</button>
+        </section>
+    </main>
+    <script src="app.js"></script>
 </body>
 </html>
