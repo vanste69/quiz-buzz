@@ -434,11 +434,12 @@ function movePlayer(steps) {
     setTimeout(() => openQuestion(parseInt(t.dataset.cat), t.dataset.hq === "true", false), 500);
 }
 
+let domandeUsate = JSON.parse(localStorage.getItem('buzz_usate') || '[]');
+
 async function openQuestion(catIdx, isHQ, isFinal) {
     const cat = CATEGORIES[catIdx];
     document.getElementById('quiz-header').style.backgroundColor = cat.color;
     document.getElementById('quiz-category').innerText = isFinal ? "DOMANDA FINALE" : (isHQ ? "ANELLO: " + cat.name : cat.name);
-    document.getElementById('question-text').innerText = "Traduzione domanda in corso...";
     document.getElementById('options-grid').innerHTML = '';
     document.getElementById('skip-read-btn').style.display = 'none';
     const b = document.getElementById('buzz-banner');
@@ -447,35 +448,50 @@ async function openQuestion(catIdx, isHQ, isFinal) {
     document.getElementById('quiz-modal').style.display = 'flex';
     startBgMusic("TENSION");
 
-    let fQ = "", fOpts = new Array(), cIdx = 0;
-    if (onlinePool[cat.id] && onlinePool[cat.id].length > 0) {
-        const raw = onlinePool[cat.id].pop();
-        const qEn = decodeHTML(raw.question), corEn = decodeHTML(raw.correct_answer), incEn = raw.incorrect_answers.map(decodeHTML);
-        const allEn = new Array(corEn, ...incEn).sort(() => Math.random() - 0.5);
-        cIdx = allEn.indexOf(corEn);
-        const tr = await Promise.all(new Array(translateToItalian(qEn), ...allEn.map(translateToItalian)));
-        fQ = tr[0];
-        fOpts = tr.slice(1);
-    } else {
-        const lQs = FALLBACK_QUESTIONS.filter(q => q.cat === cat.id), qO = lQs[Math.floor(Math.random() * lQs.length)];
-        fQ = qO.q;
-        fOpts = qO.opts;
-        cIdx = qO.a;
+    const diffScelta = document.getElementById('difficulty-select').value;
+    const sorgente = (typeof ARCHIVIO_DOMANDE !== 'undefined') ? ARCHIVIO_DOMANDE : FALLBACK_QUESTIONS;
+
+    let disponibili = sorgente
+        .map((q, index) => ({ ...q, diff: q.diff || 'medium', uid: index }))
+        .filter(q => q.cat === cat.id && (!diffScelta || q.diff === diffScelta) && !domandeUsate.includes(q.uid));
+
+    if (disponibili.length === 0) {
+        disponibili = sorgente
+            .map((q, index) => ({ ...q, diff: q.diff || 'medium', uid: index }))
+            .filter(q => q.cat === cat.id && !domandeUsate.includes(q.uid));
     }
+
+    if (disponibili.length === 0) {
+        const idsCategoria = sorgente.map((q, idx) => q.cat === cat.id ? idx : -1).filter(i => i !== -1);
+        domandeUsate = domandeUsate.filter(id => !idsCategoria.includes(id));
+        disponibili = sorgente.map((q, index) => ({ ...q, diff: q.diff || 'medium', uid: index })).filter(q => q.cat === cat.id);
+    }
+
+    const scelta = disponibili[Math.floor(Math.random() * disponibili.length)];
+    domandeUsate.push(scelta.uid);
+    localStorage.setItem('buzz_usate', JSON.stringify(domandeUsate));
+
+    const rispostaEsatta = scelta.opts[scelta.a];
+    const opzioniMescolate = [...scelta.opts].sort(() => Math.random() - 0.5);
+    const cIdx = opzioniMescolate.indexOf(rispostaEsatta);
+
     currentQuizData = { catIdx, isHQ, isFinal, correctIdx: cIdx };
-    document.getElementById('question-text').innerText = fQ;
+    document.getElementById('question-text').innerText = scelta.q;
+
     const g = document.getElementById('options-grid');
     g.innerHTML = '';
-    const cNames = new Array("Blu", "Arancione", "Verde", "Giallo");
-    fOpts.forEach((opt, idx) => {
+    const cNames = ["Blu", "Arancione", "Verde", "Giallo"];
+    opzioniMescolate.forEach((opt, idx) => {
         const btn = document.createElement('button');
         btn.className = 'option-btn disabled-opts';
         btn.innerHTML = '<span class="buzz-dot dot-' + idx + '"></span> <span>' + opt + '</span>';
         btn.onclick = () => checkAnswer(idx, btn);
         g.appendChild(btn);
     });
-    readQuestionAndOptions(fQ, fOpts, cNames);
+
+    readQuestionAndOptions(scelta.q, opzioniMescolate, cNames);
 }
+
 
 async function readQuestionAndOptions(q, opts, cNames) {
     buzzState = "READING";
