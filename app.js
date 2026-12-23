@@ -468,29 +468,26 @@ function skipReading() {
     }
 }
 
-function startPreBuzzCountdown() {
+async function startPreBuzzCountdown() {
     buzzState = "COUNTDOWN";
     buzzedPlayerIdx = -1;
     setBuzzLEDs(new Array(0, 0, 0, 0));
     const b = document.getElementById('buzz-banner');
     b.className = "buzz-banner buzz-wait";
-    let t = 3;
-    b.innerText = "PRONTI A PRENOTARVI... (" + t + ")";
-    speakQuick("3");
-    playTone(300, 'sine', 0.1);
-    clearInterval(countdownInterval);
-    countdownInterval = setInterval(() => {
-        t--;
-        if (t > 0) {
-            b.innerText = "PRONTI A PRENOTARVI... (" + t + ")";
-            speakQuick(String(t));
-            playTone(300, 'sine', 0.1);
-        } else {
-            clearInterval(countdownInterval);
-            openBuzzers();
-        }
-    }, 1000);
+
+    for (let t = 3; t > 0; t--) {
+        if (gameEnded || buzzState !== "COUNTDOWN") return;
+        b.innerText = "PRONTI A PRENOTARVI... (" + t + ")";
+        playTone(300, 'sine', 0.1);
+        await speakPromise(String(t), 1.15);
+        await new Promise(r => setTimeout(r, 250));
+    }
+
+    if (!gameEnded && buzzState === "COUNTDOWN") {
+        openBuzzers();
+    }
 }
+
 function openBuzzers() {
     buzzState = "OPEN";
     playGoSound();
