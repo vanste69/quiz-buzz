@@ -1,0 +1,97 @@
+const ARCHIVIO_DOMANDE = [
+    // 0: STORIA
+    {cat:0, q:"In che anno è caduto il Muro di Berlino?", opts:["1987","1989","1991","1985"], a:1},
+    {cat:0, q:"Chi fu il primo imperatore romano?", opts:["Giulio Cesare","Nerone","Augusto","Traiano"], a:2},
+    {cat:0, q:"In che anno Cristoforo Colombo sbarcò in America?", opts:["1492","1488","1502","1498"], a:0},
+    {cat:0, q:"Quale civiltà costruì Machu Picchu?", opts:["Maya","Aztechi","Inca","Olmec"], a:2},
+    {cat:0, q:"Chi era il re di Francia durante la Rivoluzione Francese del 1789?", opts:["Luigi XIV","Luigi XV","Luigi XVI","Napoleone"], a:2},
+    {cat:0, q:"In che anno è stata proclamata l'Unità d'Italia?", opts:["1848","1861","1870","1918"], a:1},
+    {cat:0, q:"Chi fu il primo uomo a mettere piede sulla Luna?", opts:["Buzz Aldrin","Yuri Gagarin","Neil Armstrong","Michael Collins"], a:2},
+    {cat:0, q:"Quale città fu distrutta dall'eruzione del Vesuvio nel 79 d.C.?", opts:["Napoli","Pompei","Sorrento","Salerno"], a:1},
+    {cat:0, q:"Chi dipinse il soffitto della Cappella Sistina?", opts:["Leonardo da Vinci","Raffaello","Michelangelo","Donatello"], a:2},
+    {cat:0, q:"In che anno terminò la Seconda Guerra Mondiale?", opts:["1943","1944","1945","1946"], a:2},
+
+    // 1: SCIENZA E NATURA
+    {cat:1, q:"Qual è il simbolo chimico dell'Oro?", opts:["Ag","Fe","Au","Or"], a:2},
+    {cat:1, q:"Qual è il pianeta più grande del Sistema Solare?", opts:["Saturno","Giove","Nettuno","Urano"], a:1},
+    {cat:1, q:"Qual è l'animale terrestre più veloce del mondo?", opts:["Leone","Ghepardo","Antilope","Leopardo"], a:1},
+    {cat:1, q:"Quanti cromosomi ha una cellula umana normale?", opts:["23","44","46","48"], a:2},
+    {cat:1, q:"Qual è il gas più abbondante nell'atmosfera terrestre?", opts:["Ossigeno","Anidride carbonica","Azoto","Idrogeno"], a:2},
+    {cat:1, q:"Qual è l'osso più lungo del corpo umano?", opts:["Tibia","Omero","Femore","Radio"], a:2},
+    {cat:1, q:"A quanti gradi Celsius bolle l'acqua a livello del mare?", opts:["90°C","95°C","100°C","110°C"], a:2},
+    {cat:1, q:"Quale pianeta è conosciuto come il Pianeta Rosso?", opts:["Venere","Marte","Mercurio","Giove"], a:1},
+    {cat:1, q:"Qual è il mammifero più grande del mondo?", opts:["Elefante africano","Balenottera azzurra","Capodoglio","Orca"], a:1},
+    {cat:1, q:"Chi ha formulato la teoria della relatività?", opts:["Isaac Newton","Galileo Galilei","Albert Einstein","Nikola Tesla"], a:2},
+
+    // 2: GEOGRAFIA
+    {cat:2, q:"Qual è la capitale dell'Australia?", opts:["Sydney","Melbourne","Canberra","Perth"], a:2},
+    {cat:2, q:"Qual è il fiume più lungo del mondo?", opts:["Nilo","Rio delle Amazzoni","Mississippi","Yangtze"], a:0},
+    {cat:2, q:"Qual è lo stato più piccolo del mondo?", opts:["Principato di Monaco","San Marino","Città del Vaticano","Liechtenstein"], a:2},
+    {cat:2, q:"In quale continente si trova il deserto del Sahara?", opts:["Asia","Africa","America del Sud","Oceania"], a:1},
+    {cat:2, q:"Qual è la montagna più alta della Terra?", opts:["K2","Monte Bianco","Everest","Kilimangiaro"], a:2},
+    {cat:2, q:"Qual è la capitale del Giappone?", opts:["Kyoto","Osaka","Tokyo","Hiroshima"], a:2},
+    {cat:2, q:"Quale stretto separa l'Europa dall'Africa?", opts:["Stretto di Bering","Stretto di Gibilterra","Stretto di Messina","Bosforo"], a:1},
+    {cat:2, q:"Qual è l'isola più grande del Mar Mediterraneo?", opts:["Sardegna","Cipro","Sicilia","Creta"], a:2},
+    {cat:2, q:"In quale paese si trovano i fiordi più famosi?", opts:["Svezia","Finlandia","Norvegia","Danimarca"], a:2},
+    {cat:2, q:"Qual è la capitale del Canada?", opts:["Toronto","Vancouver","Montreal","Ottawa"], a:3},
+
+    // 3: ARTE E CULTURA
+    {cat:3, q:"Chi ha dipinto La notte stellata?", opts:["Monet","Picasso","Van Gogh","Dalí"], a:2},
+    {cat:3, q:"Dove si trova il museo del Louvre?", opts:["Londra","Madrid","Parigi","Roma"], a:2},
+    {cat:3, q:"Chi ha scritto La Divina Commedia?", opts:["Petrarca","Boccaccio","Dante Alighieri","Manzoni"], a:2},
+    {cat:3, q:"Chi ha scolpito il David conservato a Firenze?", opts:["Bernini","Donatello","Michelangelo","Canova"], a:2},
+    {cat:3, q:"Chi ha dipinto Guernica?", opts:["Salvador Dalí","Pablo Picasso","Joan Miró","Henri Matisse"], a:1},
+    {cat:3, q:"Chi è l'autore de I Promessi Sposi?", opts:["Giacomo Leopardi","Alessandro Manzoni","Giovanni Verga","Ugo Foscolo"], a:1},
+    {cat:3, q:"In quale città si trova la Galleria degli Uffizi?", opts:["Roma","Venezia","Firenze","Milano"], a:2},
+    {cat:3, q:"Chi ha scritto Romeo e Giulietta?", opts:["Charles Dickens","William Shakespeare","Oscar Wilde","Victor Hugo"], a:1},
+    {cat:3, q:"Quale movimento artistico è legato a Claude Monet?", opts:["Cubismo","Surrealismo","Impressionismo","Futurismo"], a:2},
+    {cat:3, q:"Dove si trova il museo del Prado?", opts:["Barcellona","Lisbona","Madrid","Siviglia"], a:2},
+
+    // 4: CINEMA E TV
+    {cat:4, q:"Chi ha diretto il film Titanic del 1997?", opts:["Steven Spielberg","James Cameron","Christopher Nolan","Martin Scorsese"], a:1},
+    {cat:4, q:"Chi interpreta Iron Man nel Marvel Cinematic Universe?", opts:["Chris Evans","Robert Downey Jr.","Mark Ruffalo","Chris Hemsworth"], a:1},
+    {cat:4, q:"Quale film ha vinto il primo Oscar come miglior film d'animazione?", opts:["Toy Story","Shrek","Alla ricerca di Nemo","Il Re Leone"], a:1},
+    {cat:4, q:"Chi ha diretto la trilogia de Il Signore degli Anelli?", opts:["Peter Jackson","George Lucas","Ridley Scott","Tim Burton"], a:0},
+    {cat:4, q:"Come si chiama il protagonista della serie Breaking Bad?", opts:["Jesse Pinkman","Saul Goodman","Walter White","Hank Schrader"], a:2},
+    {cat:4, q:"Qual è il nome del martello di Thor?", opts:["Excalibur","Mjolnir","Stormbreaker","Gungnir"], a:1},
+    {cat:4, q:"Chi ha interpretato Jack Sparrow ne I Pirati dei Caraibi?", opts:["Orlando Bloom","Johnny Depp","Brad Pitt","Tom Cruise"], a:1},
+    {cat:4, q:"In quale città è ambientata la serie Stranger Things?", opts:["Springfield","Hawkins","Derry","Twin Peaks"], a:1},
+    {cat:4, q:"Chi ha diretto Pulp Fiction?", opts:["Quentin Tarantino","Francis Ford Coppola","Stanley Kubrick","David Fincher"], a:0},
+    {cat:4, q:"Quale celebre mago ha una cicatrice a forma di saetta sulla fronte?", opts:["Gandalf","Merlino","Harry Potter","Silente"], a:2},
+
+    // 5: SPORT
+    {cat:5, q:"Quanti giocatori ci sono in campo per squadra nella pallavolo?", opts:["5","6","7","11"], a:1},
+    {cat:5, q:"Chi ha vinto più Palloni d'Oro nella storia del calcio?", opts:["Cristiano Ronaldo","Pelé","Lionel Messi","Maradona"], a:2},
+    {cat:5, q:"Ogni quanti anni si disputano i Giochi Olimpici estivi?", opts:["2 anni","3 anni","4 anni","5 anni"], a:2},
+    {cat:5, q:"In quale sport si vince il torneo di Wimbledon?", opts:["Golf","Tennis","Cricket","Badminton"], a:1},
+    {cat:5, q:"Quanti punti vale un tiro libero nel basket?", opts:["1 punto","2 punti","3 punti","4 punti"], a:0},
+    {cat:5, q:"Quale nazionale ha vinto più Mondiali di calcio?", opts:["Italia","Germania","Brasile","Argentina"], a:2},
+    {cat:5, q:"Chi detiene il record mondiale dei 100 metri piani?", opts:["Tyson Gay","Usain Bolt","Carl Lewis","Yohan Blake"], a:1},
+    {cat:5, q:"Con quale numero di maglia giocava Michael Jordan nei Chicago Bulls?", opts:["32","23","24","33"], a:1},
+    {cat:5, q:"Quale scuderia di Formula 1 ha il Cavallino Rampante come simbolo?", opts:["Mercedes","McLaren","Ferrari","Red Bull"], a:2},
+    {cat:5, q:"Quante buche ci sono in un campo da golf standard?", opts:["9","12","18","24"], a:2},
+
+    // 6: MUSICA
+    {cat:6, q:"Chi era il cantante principale dei Queen?", opts:["David Bowie","Freddie Mercury","Elton John","George Michael"], a:1},
+    {cat:6, q:"Quante corde ha una chitarra classica standard?", opts:["4","5","6","7"], a:2},
+    {cat:6, q:"Chi è soprannominato il Re del Pop?", opts:["Elvis Presley","Prince","Michael Jackson","Justin Timberlake"], a:2},
+    {cat:6, q:"Quale band inglese ha pubblicato l'album Abbey Road?", opts:["The Rolling Stones","The Beatles","Pink Floyd","Led Zeppelin"], a:1},
+    {cat:6, q:"Quanti tasti ha un pianoforte standard?", opts:["66","76","88","92"], a:2},
+    {cat:6, q:"Chi ha composto Le Quattro Stagioni?", opts:["Mozart","Beethoven","Antonio Vivaldi","Bach"], a:2},
+    {cat:6, q:"Quale cantante italiana ha vinto Sanremo 2024 con La noia?", opts:["Annalisa","Angelina Mango","Elodie","Giorgia"], a:1},
+    {cat:6, q:"In quale città si svolge ogni anno il Festival della Canzone Italiana?", opts:["Rimini","Sanremo","Viareggio","Taormina"], a:1},
+    {cat:6, q:"Chi canta la celebre canzone Volare (Nel blu dipinto di blu)?", opts:["Adriano Celentano","Domenico Modugno","Lucio Battisti","Mina"], a:1},
+    {cat:6, q:"Quale strumento suonava Louis Armstrong?", opts:["Sassofono","Pianoforte","Tromba","Contrabbasso"], a:2},
+
+    // 7: VIDEOGIOCHI
+    {cat:7, q:"Qual è il videogioco più venduto di tutti i tempi?", opts:["Tetris","Grand Theft Auto V","Minecraft","Fortnite"], a:2},
+    {cat:7, q:"Quale azienda produce le console PlayStation?", opts:["Nintendo","Microsoft","Sony","Sega"], a:2},
+    {cat:7, q:"Qual è il nome del fratello di Super Mario?", opts:["Wario","Luigi","Toad","Yoshi"], a:1},
+    {cat:7, q:"Come si chiama la principessa che Link deve salvare in The Legend of Zelda?", opts:["Peach","Daisy","Zelda","Samus"], a:2},
+    {cat:7, q:"Quale famoso personaggio giallo mangia puntini in un labirinto?", opts:["Pikachu","Pac-Man","Sonic","Crash"], a:1},
+    {cat:7, q:"Qual è il colore principale del porcospino Sonic?", opts:["Rosso","Verde","Blu","Giallo"], a:2},
+    {cat:7, q:"In quale gioco si costruisce con blocchi in un mondo infinito?", opts:["Roblox","Minecraft","Terraria","Fortnite"], a:1},
+    {cat:7, q:"Chi è il protagonista della saga God of War?", opts:["Kratos","Dante","Geralt","Master Chief"], a:0},
+    {cat:7, q:"Quale azienda ha creato la console Nintendo Switch?", opts:["Sony","Microsoft","Nintendo","Atari"], a:2},
+    {cat:7, q:"Come si chiama l'idraulico più famoso dei videogiochi?", opts:["Luigi","Mario","Wario","Sonic"], a:1}
+];
