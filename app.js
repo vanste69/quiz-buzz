@@ -250,7 +250,7 @@ async function translateToItalian(txt) {
         const url = 'https://googleapis.com' + encodeURIComponent(txt);
         const res = await fetch(url);
         const data = await res.json();
-        return data[0].map(i => i[0]).join('');
+        return data.at(0).map(i => i.at(0)).join('');
     } catch(e) { return txt; }
 }
 
