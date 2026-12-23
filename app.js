@@ -537,35 +537,77 @@ async function startPreBuzzCountdown() {
     }
 }
 
+let buzzOpenTimer = null;
+
 function openBuzzers() {
     buzzState = "OPEN";
     playGoSound();
     speakQuick("Via!");
     const b = document.getElementById('buzz-banner');
     b.className = "buzz-banner buzz-ready";
-    b.innerText = "VIA! SCHIACCIA IL PULSANTE ROSSO!";
-    b.onclick = () => { if (buzzState === "OPEN") triggerBuzzIn(currentPlayerIdx); };
-    startAnswerTimer();
+
+    let prepTime = 6;
+    b.innerText = "VIA! PRENOTATEVI! (" + prepTime + "s)";
+    b.onclick = () => {
+        if (buzzState === "OPEN") {
+            clearInterval(buzzOpenTimer);
+            triggerBuzzIn(currentPlayerIdx);
+        }
+    };
+
+    const tt = document.getElementById('quiz-timer'), tb = document.getElementById('timer-bar');
+    tt.innerText = prepTime + "s";
+    tb.style.width = '100%';
+
+    clearInterval(buzzOpenTimer);
+    buzzOpenTimer = setInterval(() => {
+        if (buzzState !== "OPEN" || gameEnded) {
+            clearInterval(buzzOpenTimer);
+            return;
+        }
+        prepTime--;
+        tt.innerText = prepTime + "s";
+        tb.style.width = ((prepTime / 6) * 100) + "%";
+        b.innerText = "VIA! PRENOTATEVI! (" + prepTime + "s)";
+
+        if (prepTime <= 0) {
+            clearInterval(buzzOpenTimer);
+            const randomIdx = Math.floor(Math.random() * players.length);
+            triggerBuzzIn(randomIdx, true);
+        }
+    }, 1000);
 }
 
-function triggerBuzzIn(pIdx) {
+function triggerBuzzIn(pIdx, forced = false) {
     if (buzzState !== "OPEN") return;
+    clearInterval(buzzOpenTimer);
     buzzState = "LOCKED";
     buzzedPlayerIdx = pIdx;
     playBuzzSound();
-    const p = players[pIdx], leds = new Array(0, 0, 0, 0);
+
+    const p = players[pIdx], leds =;
+
     leds[p.origIdx] = 1;
     setBuzzLEDs(leds);
+
     const b = document.getElementById('buzz-banner');
     b.className = "buzz-banner buzz-locked";
     b.style.backgroundColor = p.color;
-    b.innerText = "RISPONDE: " + p.name.toUpperCase() + "!";
-    speakQuick(p.name);
+
+    if (forced) {
+        b.innerText = "TEMPO SCADUTO! TOCCA A: " + p.name.toUpperCase() + "!";
+        speakQuick("Tempo scaduto! Risponde " + p.name);
+    } else {
+        b.innerText = "RISPONDE: " + p.name.toUpperCase() + "!";
+        speakQuick(p.name);
+    }
+
     document.querySelectorAll('.option-btn').forEach(btn => btn.classList.remove('disabled-opts'));
+    startAnswerTimer();
 }
 
 function startAnswerTimer() {
-    let t = 20;
+    let t = 10;
     const tt = document.getElementById('quiz-timer'), tb = document.getElementById('timer-bar');
     tt.innerText = t + "s";
     tb.style.width = '100%';
@@ -573,10 +615,14 @@ function startAnswerTimer() {
     timerInterval = setInterval(() => {
         t--;
         tt.innerText = t + "s";
-        tb.style.width = ((t / 20) * 100) + "%";
-        if (t <= 0) { clearInterval(timerInterval); checkAnswer(-1, null); }
+        tb.style.width = ((t / 10) * 100) + "%";
+        if (t <= 0) {
+            clearInterval(timerInterval);
+            checkAnswer(-1, null);
+        }
     }, 1000);
 }
+
 
 function checkAnswer(selIdx, btn) {
     if (buzzState !== "LOCKED" && selIdx !== -1) return;
