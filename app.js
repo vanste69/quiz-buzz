@@ -88,7 +88,7 @@ function initVoiceCommands() {
 
 let buzzDevice = null, buzzState = "IDLE", buzzedPlayerIdx = -1;
 
- function connectBuzzControllers() {
+ async function connectBuzzControllers() {
     const st = document.getElementById('usb-status');
     if (!("hid" in navigator)) {
         st.innerText = "Usa Chrome o Edge su PC per collegare i Buzz! PS2.";
@@ -115,7 +115,7 @@ let buzzDevice = null, buzzState = "IDLE", buzzedPlayerIdx = -1;
     }
 }
 
- function setBuzzLEDs(s) {
+ async function setBuzzLEDs(s) {
     if (!buzzDevice || !buzzDevice.opened) return;
     try {
         await buzzDevice.sendReport(0x00, new Uint8Array(new Array(0, s[0]?255:0, s[1]?255:0, s[2]?255:0, s[3]?255:0, 0, 0)));
@@ -228,11 +228,28 @@ lbl.appendChild(sp);
 c.appendChild(lbl);
 });
 });
+let otdbToken = "";
 async function fetchOnlineQuestions(cats, diff) {
+    if (!otdbToken) {
+        try {
+            const tU = new URL("https://opentdb.com");
+            tU.pathname = "/api_token.php";
+            tU.searchParams.set("command", "request");
+            const tR = await fetch(tU.toString());
+            const tD = await tR.json();
+            if (tD.response_code === 0) otdbToken = tD.token;
+        } catch(e) {}
+    }
     for (const cat of cats) {
         try {
-            const url = 'https://opentdb.com' + cat.otdb + '&type=multiple' + (diff ? '&difficulty=' + diff : '');
-            const res = await fetch(url);
+            const u = new URL("https://opentdb.com");
+            u.pathname = "/api.php";
+            u.searchParams.set("amount", "15");
+            u.searchParams.set("category", String(cat.otdb));
+            u.searchParams.set("type", "multiple");
+            if (diff) u.searchParams.set("difficulty", diff);
+            if (otdbToken) u.searchParams.set("token", otdbToken);
+            const res = await fetch(u.toString());
             const data = await res.json();
             if (data.response_code === 0) onlinePool[cat.id] = data.results;
         } catch(e) {}
@@ -247,8 +264,14 @@ function decodeHTML(h) {
 
 async function translateToItalian(txt) {
     try {
-        const url = 'https://googleapis.com' + encodeURIComponent(txt);
-        const res = await fetch(url);
+        const u = new URL("https://googleapis.com");
+        u.pathname = "/translate_a/single";
+        u.searchParams.set("client", "gtx");
+        u.searchParams.set("sl", "en");
+        u.searchParams.set("tl", "it");
+        u.searchParams.set("dt", "t");
+        u.searchParams.set("q", txt);
+        const res = await fetch(u.toString());
         const data = await res.json();
         return data.at(0).map(i => i.at(0)).join('');
     } catch(e) { return txt; }
