@@ -38,6 +38,52 @@ function playChampionsAnthem() {
         playTone(n.f / 2, 'sine', n.d, n.t, 0.25);
     });
 }
+let bgMusicInterval = null;
+let bgMusicStep = 0;
+let bgMusicMode = "OFF"; // "OFF", "BOARD", "TENSION"
+
+function startBgMusic(mode = "BOARD") {
+    bgMusicMode = mode;
+    if (bgMusicInterval) return;
+    bgMusicStep = 0;
+
+    bgMusicInterval = setInterval(() => {
+        if (bgMusicMode === "OFF" || audioCtx.state !== 'running') return;
+
+        // Abbassa il volume se la voce sta parlando (auto-ducking da studio TV)
+        const isSpeaking = ('speechSynthesis' in window) && window.speechSynthesis.speaking;
+        const volScale = isSpeaking ? 0.25 : 1.0;
+
+        if (bgMusicMode === "BOARD") {
+            // Groove leggero da sigla TV sul tabellone
+            const bassNotes = [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83];
+            const note = bassNotes[bgMusicStep % bassNotes.length];
+            playTone(note, 'sine', 0.25, 0, 0.08 * volScale);
+            if (bgMusicStep % 2 === 0) {
+                playTone(note * 2, 'triangle', 0.12, 0, 0.03 * volScale);
+            }
+        } else if (bgMusicMode === "TENSION") {
+            // Battito di tensione stile "Chi vuol essere milionario" durante la domanda
+            const tensionNotes = [110, 116.54, 110, 123.47, 110, 116.54, 130.81, 123.47];
+            const note = tensionNotes[bgMusicStep % tensionNotes.length];
+            // Battito basso tipo cuore (tu-tum)
+            playTone(55, 'sine', 0.18, 0, 0.16 * volScale);
+            playTone(55, 'sine', 0.14, 0.14, 0.11 * volScale);
+            // Nota alta di suspense
+            playTone(note * 2, 'triangle', 0.35, 0, 0.05 * volScale);
+        }
+        bgMusicStep++;
+    }, 450);
+}
+
+function stopBgMusic() {
+    bgMusicMode = "OFF";
+    if (bgMusicInterval) {
+        clearInterval(bgMusicInterval);
+        bgMusicInterval = null;
+    }
+}
+
 
 let bestItalianVoice = null;
 
@@ -322,6 +368,7 @@ async function startGame() {
     document.getElementById('game-screen').style.display = 'grid';
     buildBoard();
     updateTurnUI();
+    startBgMusic("BOARD");
     initVoiceCommands();
 }
 
@@ -413,6 +460,7 @@ async function openQuestion(catIdx, isHQ, isFinal) {
     b.className = "buzz-banner buzz-reading";
     b.innerText = "PREPARAZIONE DOMANDA...";
     document.getElementById('quiz-modal').style.display = 'flex';
+    startBgMusic("TENSION");
 
     let fQ = "", fOpts = new Array(), cIdx = 0;
     if (onlinePool[cat.id] && onlinePool[cat.id].length > 0) {
@@ -545,6 +593,7 @@ function checkAnswer(selIdx, btn) {
     }
     setTimeout(() => {
         document.getElementById('quiz-modal').style.display = 'none';
+        startBgMusic("BOARD");
         if (buzzedPlayerIdx === -1) {
             currentPlayerIdx = (currentPlayerIdx + 1) % players.length;
             updateTurnUI();
@@ -586,6 +635,7 @@ function endGameNow() {
 }
 
 function declareWinner(w, sList = null) {
+    stopBgMusic();
     gameEnded = true;
     clearInterval(timerInterval);
     clearInterval(countdownInterval);
@@ -608,6 +658,7 @@ function declareWinner(w, sList = null) {
 }
 
 function resetGame() {
+    stopBgMusic();
     clearInterval(timerInterval);
     clearInterval(countdownInterval);
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
