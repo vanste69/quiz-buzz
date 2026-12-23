@@ -630,36 +630,42 @@ function checkAnswer(selIdx, btn) {
 }
 
 function endGameNow() {
-    if (!players.length) return;
-    const s = new Array(...players).sort((a, b) => b.score !== a.score ? b.score - a.score : b.wedges.filter(Boolean).length - a.wedges.filter(Boolean).length);
+    if (!players || !players.length) return;
+    const s = [...players].sort((a, b) => b.score !== a.score ? b.score - a.score : b.wedges.filter(Boolean).length - a.wedges.filter(Boolean).length);
     declareWinner(s[0], s);
 }
 
 function declareWinner(w, sList = null) {
-    stopBgMusic();
+    if (typeof stopBgMusic === 'function') stopBgMusic();
     gameEnded = true;
     clearInterval(timerInterval);
     clearInterval(countdownInterval);
-    if (recognition) try { recognition.stop(); } catch(e) {}
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (recognition) { try { recognition.stop(); } catch(e) {} }
+
     document.getElementById('quiz-modal').style.display = 'none';
     document.getElementById('victory-modal').style.display = 'flex';
-    const rank = sList || new Array(...players).sort((a, b) => b.score - a.score);
+
+    const rank = sList || [...players].sort((a, b) => b.score - a.score);
     document.getElementById('winner-name').innerText = w.name.toUpperCase() + " VINCE!";
     document.getElementById('winner-subtitle').innerText = "Campione con " + w.score + " punti e " + w.wedges.filter(Boolean).length + " anelli!";
     document.getElementById('podium-list').innerHTML = rank.map((p, i) => '<div class="podium-row ' + (i === 0 ? 'first' : '') + '"><span>' + (i + 1) + '° <span style="color:' + p.color + '">' + p.name + '</span></span><span>' + p.score + ' pt (' + p.wedges.filter(Boolean).length + ' ★)</span></div>').join('');
+
     playChampionsAnthem();
     speakQuick("Partita terminata! Il vincitore è " + w.name + " con " + w.score + " punti! Complimenti!");
+
     let fc = 0;
     const lp = setInterval(() => {
         const st = fc % 2 === 0 ? 1 : 0;
-        setBuzzLEDs(new Array(st, 1 - st, st, 1 - st));
+        setBuzzLEDs([st, 1 - st, st, 1 - st]);
         fc++;
-        if (fc > 16) { clearInterval(lp); setBuzzLEDs(new Array(0, 0, 0, 0)); }
+        if (fc > 16) { clearInterval(lp); setBuzzLEDs([0, 0, 0, 0]); }
     }, 300);
 }
 
+
 function resetGame() {
-    stopBgMusic();
+    if (typeof stopBgMusic === 'function') stopBgMusic();
     clearInterval(timerInterval);
     clearInterval(countdownInterval);
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -669,9 +675,9 @@ function resetGame() {
     buzzState = "IDLE";
     buzzedPlayerIdx = -1;
     currentPlayerIdx = 0;
-    players = new Array();
+    players = [];
     onlinePool = {};
-    setBuzzLEDs(new Array(0, 0, 0, 0));
+    setBuzzLEDs([0, 0, 0, 0]);
 
     const board = document.getElementById('board');
     if (board) board.querySelectorAll('.tile:not(.center), .pawn').forEach(el => el.remove());
@@ -687,3 +693,5 @@ function resetGame() {
     document.getElementById('game-screen').style.display = 'none';
     document.getElementById('setup-screen').style.display = 'block';
 }
+
+
