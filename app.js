@@ -50,39 +50,27 @@ function startBgMusic(mode = "BOARD") {
     bgMusicInterval = setInterval(() => {
         if (bgMusicMode === "OFF" || audioCtx.state !== 'running') return;
 
-        // Abbassa il volume se la voce sta parlando (auto-ducking da studio TV)
         const isSpeaking = ('speechSynthesis' in window) && window.speechSynthesis.speaking;
-        const volScale = isSpeaking ? 0.25 : 1.0;
+        const volScale = isSpeaking ? 0.35 : 1.0;
 
         if (bgMusicMode === "BOARD") {
-            // Groove leggero da sigla TV sul tabellone
             const bassNotes = [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83];
             const note = bassNotes[bgMusicStep % bassNotes.length];
-            playTone(note, 'sine', 0.25, 0, 0.08 * volScale);
+            playTone(note, 'triangle', 0.28, 0, 0.22 * volScale);
             if (bgMusicStep % 2 === 0) {
-                playTone(note * 2, 'triangle', 0.12, 0, 0.03 * volScale);
+                playTone(note * 2, 'sine', 0.15, 0, 0.12 * volScale);
             }
         } else if (bgMusicMode === "TENSION") {
-            // Battito di tensione stile "Chi vuol essere milionario" durante la domanda
             const tensionNotes = [110, 116.54, 110, 123.47, 110, 116.54, 130.81, 123.47];
             const note = tensionNotes[bgMusicStep % tensionNotes.length];
-            // Battito basso tipo cuore (tu-tum)
-            playTone(55, 'sine', 0.18, 0, 0.16 * volScale);
-            playTone(55, 'sine', 0.14, 0.14, 0.11 * volScale);
-            // Nota alta di suspense
-            playTone(note * 2, 'triangle', 0.35, 0, 0.05 * volScale);
+            playTone(55, 'sine', 0.22, 0, 0.38 * volScale);
+            playTone(55, 'sine', 0.16, 0.14, 0.28 * volScale);
+            playTone(note * 2, 'triangle', 0.35, 0, 0.16 * volScale);
         }
         bgMusicStep++;
     }, 450);
 }
 
-function stopBgMusic() {
-    bgMusicMode = "OFF";
-    if (bgMusicInterval) {
-        clearInterval(bgMusicInterval);
-        bgMusicInterval = null;
-    }
-}
 
 
 let bestItalianVoice = null;
@@ -287,12 +275,7 @@ window.addEventListener('DOMContentLoaded', () => {
         chk.className = 'cat-checkbox';
         chk.value = cat.id;
 if (i < 6) chk.checked = true;
-chk.addEventListener('change', () => {
-if (document.querySelectorAll('.cat-checkbox:checked').length > 6) {
-chk.checked = false;
-alert("Puoi selezionare al massimo 6 categorie!");
-}
-});
+
 const sp = document.createElement('span');
 sp.innerText = cat.name;
 lbl.appendChild(chk);
@@ -351,14 +334,15 @@ async function translateToItalian(txt) {
 
 async function startGame() {
     const sel = Array.from(document.querySelectorAll('.cat-checkbox:checked'));
-    if (sel.length !== 6) { alert("Seleziona esattamente 6 categorie!"); return; }
+    if (sel.length < 1) { alert("Seleziona almeno 1 categoria!"); return; }
     CATEGORIES = sel.map(cb => ALL_CATEGORIES.find(c => c.id === parseInt(cb.value)));
     if (audioCtx.state === 'suspended') audioCtx.resume();
     players = new Array();
     for (let i = 0; i < 4; i++) {
         const n = document.getElementById('p' + i).value.trim();
-        if (n) players.push({ name: n, origIdx: i, color: PAWN_COLORS[i], pos: 0, score: 0, wedges: new Array(false,false,false,false,false,false) });
+        if (n) players.push({ name: n, origIdx: i, color: PAWN_COLORS[i], pos: 0, score: 0, wedges: new Array(CATEGORIES.length).fill(false) });
     }
+
     if (players.length < 2) { alert("Inserisci almeno 2 giocatori!"); return; }
     const sBtn = document.getElementById('start-btn');
     sBtn.disabled = true;
@@ -377,7 +361,7 @@ function buildBoard() {
     b.querySelectorAll('.tile:not(.center), .pawn').forEach(el => el.remove());
     const r = b.offsetWidth / 2 - 28, c = b.offsetWidth / 2;
     for (let i = 0; i < TOTAL_TILES; i++) {
-        const ang = (i / TOTAL_TILES) * 2 * Math.PI - Math.PI / 2, catIdx = i % 6, isHQ = i % 4 === 0;
+         const ang = (i / TOTAL_TILES) * 2 * Math.PI - Math.PI / 2, catIdx = i % CATEGORIES.length, isHQ = i % 4 === 0;
         const t = document.createElement('div');
         t.className = 'tile' + (isHQ ? ' hq' : '');
         t.style.left = (c + r * Math.cos(ang)) + 'px';
@@ -412,7 +396,8 @@ function renderPlayers() {
     l.innerHTML = '';
     players.forEach((p, idx) => {
         const wHTML = p.wedges.map((h, wI) => '<div class="wedge" style="' + (h ? 'background:' + CATEGORIES[wI].color + ';border-color:#fff' : '') + '"></div>').join('');
-        l.innerHTML += '<div class="player-card ' + (idx === currentPlayerIdx ? 'active' : '') + '"><div class="player-header"><span style="color:' + p.color + '">● ' + p.name + '</span><span class="score-badge">' + p.score + ' / ' + TARGET_SCORE + ' pt</span></div><div class="wedges">' + wHTML + '<span style="margin-left:auto;font-size:.85rem;color:#94a3b8">' + p.wedges.filter(Boolean).length + '/6 ★</span></div></div>';
+        l.innerHTML += '<div class="player-card ' + (idx === currentPlayerIdx ? 'active' : '') + '"><div class="player-header"><span style="color:' + p.color + '">● ' + p.name + '</span><span class="score-badge">' + p.score + ' / ' + TARGET_SCORE + ' pt</span></div><div class="wedges">' + wHTML + '<span style="margin-left:auto;font-size:.85rem;color:#94a3b8">' + p.wedges.filter(Boolean).length + '/' + CATEGORIES.length + ' ★</span></div></div>';
+
     });
 }
 
@@ -442,7 +427,7 @@ function rollDice() {
 
 function movePlayer(steps) {
     const p = players[currentPlayerIdx];
-    if (p.wedges.every(Boolean)) { openQuestion(Math.floor(Math.random() * 6), true, true); return; }
+    if (p.wedges.every(Boolean)) { openQuestion(Math.floor(Math.random() * CATEGORIES.length), true, true); return; }
     p.pos = (p.pos + steps) % TOTAL_TILES;
     updatePawnsPosition();
     const t = document.getElementById('tile-' + p.pos);
