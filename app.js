@@ -233,7 +233,10 @@ let otdbToken = "";
 async function getOtdbToken() {
     if (otdbToken) return otdbToken;
     try {
-        const res = await fetch('https://' + 'https://opentdb.com');
+        const u = new URL("https://opentdb.com");
+        u.pathname = "/api_token.php";
+        u.searchParams.set("command", "request");
+        const res = await fetch(u.toString());
         const data = await res.json();
         if (data.response_code === 0) otdbToken = data.token;
     } catch (e) {}
@@ -244,10 +247,14 @@ async function fetchOnlineQuestions(cats, diff) {
     const token = await getOtdbToken();
     for (const cat of cats) {
         try {
-            const url = 'https://' + 'https://opentdb.com' + cat.otdb + '&type=multiple' +
-                        (diff ? '&difficulty=' + diff : '') +
-                        (token ? '&token=' + token : '');
-            const res = await fetch(url);
+            const u = new URL("https://opentdb.com");
+            u.pathname = "/api.php";
+            u.searchParams.set("amount", "15");
+            u.searchParams.set("category", String(cat.otdb));
+            u.searchParams.set("type", "multiple");
+            if (diff) u.searchParams.set("difficulty", diff);
+            if (token) u.searchParams.set("token", token);
+            const res = await fetch(u.toString());
             const data = await res.json();
             if (data.response_code === 0) {
                 onlinePool[cat.id] = data.results;
@@ -256,16 +263,29 @@ async function fetchOnlineQuestions(cats, diff) {
     }
 }
 
+function decodeHTML(h) {
+    const t = document.createElement("textarea");
+    t.innerHTML = h;
+    return t.value;
+}
+
 async function translateToItalian(txt) {
     try {
-        const url = 'https://' + 'https://googleapis.com' + encodeURIComponent(txt);
-        const res = await fetch(url);
+        const u = new URL("https://googleapis.com");
+        u.pathname = "/translate_a/single";
+        u.searchParams.set("client", "gtx");
+        u.searchParams.set("sl", "en");
+        u.searchParams.set("tl", "it");
+        u.searchParams.set("dt", "t");
+        u.searchParams.set("q", txt);
+        const res = await fetch(u.toString());
         const data = await res.json();
         return data.at(0).map(i => i.at(0)).join('');
     } catch (e) {
         return txt;
     }
 }
+
 async function startGame() {
     const sel = Array.from(document.querySelectorAll('.cat-checkbox:checked'));
     if (sel.length !== 6) { alert("Seleziona esattamente 6 categorie!"); return; }
