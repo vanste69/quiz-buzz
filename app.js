@@ -585,7 +585,8 @@ function triggerBuzzIn(pIdx, forced = false) {
     buzzedPlayerIdx = pIdx;
     playBuzzSound();
 
-    const p = players[pIdx], leds =;
+    const p = players[pIdx], leds = new Array(0, 0, 0, 0);
+
 
     leds[p.origIdx] = 1;
     setBuzzLEDs(leds);
