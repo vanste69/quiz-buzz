@@ -228,38 +228,14 @@ lbl.appendChild(sp);
 c.appendChild(lbl);
 });
 });
-let otdbToken = "";
-
-async function getOtdbToken() {
-    if (otdbToken) return otdbToken;
-    try {
-        const u = new URL("https://opentdb.com");
-        u.pathname = "/api_token.php";
-        u.searchParams.set("command", "request");
-        const res = await fetch(u.toString());
-        const data = await res.json();
-        if (data.response_code === 0) otdbToken = data.token;
-    } catch (e) {}
-    return otdbToken;
-}
-
 async function fetchOnlineQuestions(cats, diff) {
-    const token = await getOtdbToken();
     for (const cat of cats) {
         try {
-            const u = new URL("https://opentdb.com");
-            u.pathname = "/api.php";
-            u.searchParams.set("amount", "15");
-            u.searchParams.set("category", String(cat.otdb));
-            u.searchParams.set("type", "multiple");
-            if (diff) u.searchParams.set("difficulty", diff);
-            if (token) u.searchParams.set("token", token);
-            const res = await fetch(u.toString());
+            const url = 'https://opentdb.com' + cat.otdb + '&type=multiple' + (diff ? '&difficulty=' + diff : '');
+            const res = await fetch(url);
             const data = await res.json();
-            if (data.response_code === 0) {
-                onlinePool[cat.id] = data.results;
-            }
-        } catch (e) {}
+            if (data.response_code === 0) onlinePool[cat.id] = data.results;
+        } catch(e) {}
     }
 }
 
@@ -271,19 +247,11 @@ function decodeHTML(h) {
 
 async function translateToItalian(txt) {
     try {
-        const u = new URL("https://googleapis.com");
-        u.pathname = "/translate_a/single";
-        u.searchParams.set("client", "gtx");
-        u.searchParams.set("sl", "en");
-        u.searchParams.set("tl", "it");
-        u.searchParams.set("dt", "t");
-        u.searchParams.set("q", txt);
-        const res = await fetch(u.toString());
+        const url = 'https://googleapis.com' + encodeURIComponent(txt);
+        const res = await fetch(url);
         const data = await res.json();
         return data.at(0).map(i => i.at(0)).join('');
-    } catch (e) {
-        return txt;
-    }
+    } catch(e) { return txt; }
 }
 
 async function startGame() {
@@ -621,4 +589,3 @@ function resetGame() {
     document.getElementById('game-screen').style.display = 'none';
     document.getElementById('setup-screen').style.display = 'block';
 }
-
