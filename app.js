@@ -39,22 +39,48 @@ function playChampionsAnthem() {
     });
 }
 
-function speakPromise(txt, rate = 1.05) {
+let bestItalianVoice = null;
+
+function loadBestVoice() {
+    if (!('speechSynthesis' in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    const itVoices = voices.filter(v => v.lang.toLowerCase().includes('it'));
+    
+    // Cerca in ordine di qualità: Voci Naturali (Edge), Voci Google (Chrome), poi fallback
+    bestItalianVoice = itVoices.find(v => v.name.includes('Natural')) ||
+                       itVoices.find(v => v.name.includes('Google')) ||
+                       itVoices.find(v => v.name.includes('Isabella') || v.name.includes('Diego') || v.name.includes('Elsa')) ||
+                       itVoices[0] || null;
+}
+
+if ('speechSynthesis' in window) {
+    loadBestVoice();
+    window.speechSynthesis.onvoiceschanged = loadBestVoice;
+}
+
+function speakPromise(txt, rate = 1.0) {
     return new Promise(res => {
         if (!('speechSynthesis' in window)) { res(); return; }
         window.speechSynthesis.cancel();
+        if (!bestItalianVoice) loadBestVoice();
         const u = new SpeechSynthesisUtterance(txt);
-        u.lang = 'it-IT'; u.rate = rate;
+        u.lang = 'it-IT';
+        if (bestItalianVoice) u.voice = bestItalianVoice;
+        u.rate = rate;
+        u.pitch = 1.02;
         u.onend = u.onerror = () => res();
         window.speechSynthesis.speak(u);
     });
 }
-
 function speakQuick(txt) {
     if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
+        if (!bestItalianVoice) loadBestVoice();
         const u = new SpeechSynthesisUtterance(txt);
-        u.lang = 'it-IT'; u.rate = 1.15;
+        u.lang = 'it-IT';
+        if (bestItalianVoice) u.voice = bestItalianVoice;
+        u.rate = 1.1;
+        u.pitch = 1.02;
         window.speechSynthesis.speak(u);
     }
 }
