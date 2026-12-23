@@ -88,7 +88,7 @@ function initVoiceCommands() {
 
 let buzzDevice = null, buzzState = "IDLE", buzzedPlayerIdx = -1;
 
-async function connectBuzzControllers() {
+ function connectBuzzControllers() {
     const st = document.getElementById('usb-status');
     if (!("hid" in navigator)) {
         st.innerText = "Usa Chrome o Edge su PC per collegare i Buzz! PS2.";
@@ -115,7 +115,7 @@ async function connectBuzzControllers() {
     }
 }
 
-async function setBuzzLEDs(s) {
+ function setBuzzLEDs(s) {
     if (!buzzDevice || !buzzDevice.opened) return;
     try {
         await buzzDevice.sendReport(0x00, new Uint8Array(new Array(0, s[0]?255:0, s[1]?255:0, s[2]?255:0, s[3]?255:0, 0, 0)));
@@ -228,32 +228,44 @@ lbl.appendChild(sp);
 c.appendChild(lbl);
 });
 });
-async function fetchOnlineQuestions(cats, diff) {
-    for (const cat of cats) {
-        try {
-            const url = 'https://opentdb.com' + cat.otdb + '&type=multiple' + (diff ? '&difficulty=' + diff : '');
-            const res = await fetch(url);
-            const data = await res.json();
-            if (data.response_code === 0) onlinePool[cat.id] = data.results;
-        } catch(e) {}
-    }
+let otdbToken = "";
+
+async function getOtdbToken() {
+    if (otdbToken) return otdbToken;
+    try {
+        const res = await fetch('https://' + 'https://opentdb.com');
+        const data = await res.json();
+        if (data.response_code === 0) otdbToken = data.token;
+    } catch (e) {}
+    return otdbToken;
 }
 
-function decodeHTML(h) {
-    const t = document.createElement("textarea");
-    t.innerHTML = h;
-    return t.value;
+async function fetchOnlineQuestions(cats, diff) {
+    const token = await getOtdbToken();
+    for (const cat of cats) {
+        try {
+            const url = 'https://' + 'https://opentdb.com' + cat.otdb + '&type=multiple' +
+                        (diff ? '&difficulty=' + diff : '') +
+                        (token ? '&token=' + token : '');
+            const res = await fetch(url);
+            const data = await res.json();
+            if (data.response_code === 0) {
+                onlinePool[cat.id] = data.results;
+            }
+        } catch (e) {}
+    }
 }
 
 async function translateToItalian(txt) {
     try {
-        const url = 'https://googleapis.com' + encodeURIComponent(txt);
+        const url = 'https://' + 'https://googleapis.com' + encodeURIComponent(txt);
         const res = await fetch(url);
         const data = await res.json();
         return data.at(0).map(i => i.at(0)).join('');
-    } catch(e) { return txt; }
+    } catch (e) {
+        return txt;
+    }
 }
-
 async function startGame() {
     const sel = Array.from(document.querySelectorAll('.cat-checkbox:checked'));
     if (sel.length !== 6) { alert("Seleziona esattamente 6 categorie!"); return; }
