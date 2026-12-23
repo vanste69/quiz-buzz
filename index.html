@@ -1,27 +1,65 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quiz Buzz PS2</title>
-   
-    <link rel="stylesheet" href="style.css">
-   
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Outsmarted Buzz! PS2</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <main id="app-root">
-        <section id="setup-panel">
-            <h1>BUZZ QUIZ</h1>
-            <button id="usb-btn" type="button">Connetti Buzz USB</button>
-            <p id="usb-info">In attesa di connessione</p>
-            <div id="players-box">
-                <input type="text" id="name-0" value="Giocatore 1">
-                <input type="text" id="name-1" value="Giocatore 2">
-            </div>
-            <div id="cats-box"></div>
-            <button id="play-btn" type="button">Avvia Gioco</button>
-        </section>
-    </main>
-    <script src="app.js"></script>
+<div id="setup-screen">
+<h1>OUTSMARTED</h1>
+<p class="subtitle">Edizione PC - Controller Buzz! PS2 (Obiettivo 15 Punti)</p>
+<button class="btn btn-usb" id="btn-usb">COLLEGA CONTROLLER BUZZ! PS2 (USB)</button>
+<div class="usb-status" id="usb-status">Stato Controller: Non collegati</div>
+<input type="text" class="player-input" id="p0" value="Giocatore 1" placeholder="Nome Giocatore 1">
+<input type="text" class="player-input" id="p1" value="Giocatore 2" placeholder="Nome Giocatore 2">
+<input type="text" class="player-input" id="p2" placeholder="Giocatore 3 (Opzionale)">
+<input type="text" class="player-input" id="p3" placeholder="Giocatore 4 (Opzionale)">
+<div class="section-box"><div class="section-title">Scegli esattamente 6 categorie:</div><div class="cat-grid" id="category-selector"></div></div>
+<div class="section-box"><div class="section-title">Difficoltà Domande Online:</div><select class="diff-select" id="difficulty-select"><option value="">Mista (Tutte le difficoltà)</option><option value="easy">Facile</option><option value="medium">Media</option><option value="hard">Difficile</option></select></div>
+<button class="btn" id="start-btn">INIZIA PARTITA</button>
+</div>
+
+<div id="game-screen">
+<div class="players-panel">
+<div class="target-banner">OBIETTIVO: 15 PUNTI (+1 / -2)</div>
+<div id="players-list"></div>
+<button class="btn btn-end" id="btn-end">TERMINA PARTITA E VEDI PODIO</button>
+</div>
+<div class="board-area">
+<div class="status-msg" id="status-msg">Tocca a Giocatore 1!</div>
+<div class="board" id="board"><div class="tile center">SFIDA<br>FINALE</div></div>
+<div class="controls">
+<div class="dice-box" id="dice-display">DADO</div>
+<button class="btn" id="roll-btn">LANCIA IL DADO</button>
+<div class="voice-hint" id="voice-hint">Di' "Prossima domanda" o premi il tasto rosso per lanciare</div>
+</div>
+</div>
+</div>
+
+<div id="quiz-modal">
+<div class="quiz-card">
+<div class="quiz-header" id="quiz-header"><span id="quiz-category">CATEGORIA</span><span id="quiz-timer">20s</span></div>
+<div class="timer-bar" id="timer-bar"></div>
+<div class="buzz-banner buzz-reading" id="buzz-banner">LETTURA DOMANDA...</div>
+<div class="quiz-body">
+<div class="question-text" id="question-text">Domanda...</div>
+<div class="options-grid" id="options-grid"></div>
+<button class="skip-btn" id="skip-read-btn">Salta lettura (o di' "Salta")</button>
+</div>
+</div>
+</div>
+
+<div id="victory-modal">
+<div class="victory-card">
+<div class="trophy">VITTORIA</div>
+<div class="winner-title" id="winner-name">VINCITORE!</div>
+<p class="winner-sub" id="winner-subtitle">Campione della serata!</p>
+<div class="podium-list" id="podium-list"></div>
+<button class="btn" id="btn-reload">NUOVA PARTITA</button>
+</div>
+</div>
+<script src="app.js"></script>
 </body>
 </html>
