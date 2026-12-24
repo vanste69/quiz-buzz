@@ -64,3 +64,6 @@ select.diff-select{width:100%;padding:10px;border-radius:8px;background:#1e293b;
 .podium-list{margin:20px 0;text-align:left}
 .podium-row{display:flex;justify-content:space-between;padding:12px 15px;background:#0f172a;border-radius:10px;margin-bottom:8px;font-weight:700;border:1px solid #334155}
 .podium-row.first{border-color:#eab308;background:rgba(234,179,8,.15);font-size:1.15rem}
+#fireworks-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:201}
+.victory-card{position:relative;z-index:202}
+
