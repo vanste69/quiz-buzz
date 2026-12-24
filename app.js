@@ -778,13 +778,13 @@ async function declareWinner(w, sList = null) {
         if (fc > 16) { clearInterval(lp); setBuzzLEDs(new Array(0, 0, 0, 0)); }
     }, 300);
 
+    startFireworks();
     // 1. Prima la voce annuncia il vincitore
     await speakPromise("Partita terminata! Il vincitore è " + w.name + " con " + w.score + " punti! Complimenti!", 1.05);
 
     // 2. Subito dopo parte la musica della vittoria a volume ridotto (25%)
     if (gameEnded) {
-        startFireworks();
-        winAudio.volume = 0.25;
+           winAudio.volume = 0.25;
         winAudio.currentTime = 0;
         winAudio.play().catch(() => {});
     }
