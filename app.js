@@ -668,6 +668,90 @@ function endGameNow() {
     const s = [...players].sort((a, b) => b.score !== a.score ? b.score - a.score : b.wedges.filter(Boolean).length - a.wedges.filter(Boolean).length);
     declareWinner(s[0], s);
 }
+function endGameNow() {
+    if (!players || !players.length) return;
+    const s = [...players].sort((a, b) => b.score !== a.score ? b.score - a.score : b.wedges.filter(Boolean).length - a.wedges.filter(Boolean).length);
+    declareWinner(s[0], s);
+}
+
+// <--- INCOLLA QUI IL BLOCCO DEI FUOCHI D'ARTIFICIO --->
+let fireworksReq = null;
+
+function startFireworks() {
+    const canvas = document.getElementById('fireworks-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    let particles = [];
+    const colors = ['#eab308', '#38bdf8', '#ef4444', '#22c55e', '#a855f7', '#ec4899', '#ffffff'];
+
+    function createBurst() {
+        const x = Math.random() * canvas.width * 0.8 + canvas.width * 0.1;
+        const y = Math.random() * canvas.height * 0.45 + canvas.height * 0.1;
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        for (let i = 0; i < 45; i++) {
+            const angle = (Math.PI * 2 * i) / 45 + (Math.random() - 0.5) * 0.2;
+            const speed = Math.random() * 5 + 2;
+            particles.push({
+                x: x,
+                y: y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                alpha: 1,
+                color: color,
+                size: Math.random() * 3 + 1.5
+            });
+        }
+    }
+
+    createBurst();
+    let frame = 0;
+
+    function animate() {
+        if (!gameEnded) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (frame % 35 === 0) createBurst();
+        frame++;
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.06;
+            p.alpha -= 0.015;
+
+            if (p.alpha <= 0) {
+                particles.splice(i, 1);
+            } else {
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        ctx.globalAlpha = 1;
+        fireworksReq = requestAnimationFrame(animate);
+    }
+
+    if (fireworksReq) cancelAnimationFrame(fireworksReq);
+    animate();
+}
+
+function stopFireworks() {
+    if (fireworksReq) {
+        cancelAnimationFrame(fireworksReq);
+        fireworksReq = null;
+    }
+    const canvas = document.getElementById('fireworks-canvas');
+    if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+}
 
 async function declareWinner(w, sList = null) {
     stopBgMusic();
@@ -699,6 +783,7 @@ async function declareWinner(w, sList = null) {
 
     // 2. Subito dopo parte la musica della vittoria a volume ridotto (25%)
     if (gameEnded) {
+        startFireworks();
         winAudio.volume = 0.25;
         winAudio.currentTime = 0;
         winAudio.play().catch(() => {});
@@ -708,6 +793,7 @@ async function declareWinner(w, sList = null) {
 
 function resetGame() {
     stopBgMusic();
+    stopFireworks();
     winAudio.pause();
     winAudio.currentTime = 0;
     clearInterval(buzzOpenTimer);
