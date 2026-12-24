@@ -669,7 +669,7 @@ function endGameNow() {
     declareWinner(s[0], s);
 }
 
-function declareWinner(w, sList = null) {
+async function declareWinner(w, sList = null) {
     stopBgMusic();
     clearInterval(buzzOpenTimer);
     gameEnded = true;
@@ -686,11 +686,6 @@ function declareWinner(w, sList = null) {
     document.getElementById('winner-subtitle').innerText = "Campione con " + w.score + " punti e " + w.wedges.filter(Boolean).length + " anelli!";
     document.getElementById('podium-list').innerHTML = rank.map((p, i) => '<div class="podium-row ' + (i === 0 ? 'first' : '') + '"><span>' + (i + 1) + '° <span style="color:' + p.color + '">' + p.name + '</span></span><span>' + p.score + ' pt (' + p.wedges.filter(Boolean).length + ' ★)</span></div>').join('');
 
-    winAudio.currentTime = 0;
-    winAudio.play().catch(() => {});
-
-    speakQuick("Partita terminata! Il vincitore è " + w.name + " con " + w.score + " punti! Complimenti!");
-
     let fc = 0;
     const lp = setInterval(() => {
         const st = fc % 2 === 0 ? 1 : 0;
@@ -698,7 +693,18 @@ function declareWinner(w, sList = null) {
         fc++;
         if (fc > 16) { clearInterval(lp); setBuzzLEDs(new Array(0, 0, 0, 0)); }
     }, 300);
+
+    // 1. Prima la voce annuncia il vincitore
+    await speakPromise("Partita terminata! Il vincitore è " + w.name + " con " + w.score + " punti! Complimenti!", 1.05);
+
+    // 2. Subito dopo parte la musica della vittoria a volume ridotto (25%)
+    if (gameEnded) {
+        winAudio.volume = 0.25;
+        winAudio.currentTime = 0;
+        winAudio.play().catch(() => {});
+    }
 }
+
 
 function resetGame() {
     stopBgMusic();
