@@ -26,50 +26,24 @@ function playWrongSound() {
     playTone(150, 'sawtooth', 0.4, 0.2);
 }
 
-function playChampionsAnthem() {
-    const notes = new Array(
-        {f:349.23,d:.9,t:0},{f:329.63,d:.35,t:.95},{f:349.23,d:.35,t:1.35},{f:329.63,d:.65,t:1.75},
-        {f:261.63,d:.65,t:2.45},{f:220,d:.45,t:3.15},{f:293.66,d:.45,t:3.65},{f:220,d:1.1,t:4.15},
-        {f:261.63,d:.4,t:5.5},{f:349.23,d:.8,t:5.95},{f:392,d:.4,t:6.8},{f:440,d:.7,t:7.25},
-        {f:523.25,d:.5,t:8},{f:440,d:.4,t:8.55},{f:293.66,d:.4,t:9},{f:329.63,d:.4,t:9.45},{f:293.66,d:1.4,t:9.9}
-    );
-    notes.forEach(n => {
-        playTone(n.f, 'triangle', n.d, n.t, 0.35);
-        playTone(n.f / 2, 'sine', n.d, n.t, 0.25);
-    });
-}
-let bgMusicInterval = null;
-let bgMusicStep = 0;
-let bgMusicMode = "OFF"; // "OFF", "BOARD", "TENSION"
+const bgAudio = new Audio('sottofondo.mp3');
+bgAudio.loop = true;
+
+const winAudio = new Audio('vittoria.mp3');
+winAudio.loop = false;
 
 function startBgMusic(mode = "BOARD") {
-    bgMusicMode = mode;
-    if (bgMusicInterval) return;
-    bgMusicStep = 0;
-
-    bgMusicInterval = setInterval(() => {
-        if (bgMusicMode === "OFF" || audioCtx.state !== 'running') return;
-
-        const isSpeaking = ('speechSynthesis' in window) && window.speechSynthesis.speaking;
-        const volScale = isSpeaking ? 0.35 : 1.0;
-
-        if (bgMusicMode === "BOARD") {
-            const bassNotes = [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83];
-            const note = bassNotes[bgMusicStep % bassNotes.length];
-            playTone(note, 'triangle', 0.28, 0, 0.22 * volScale);
-            if (bgMusicStep % 2 === 0) {
-                playTone(note * 2, 'sine', 0.15, 0, 0.12 * volScale);
-            }
-        } else if (bgMusicMode === "TENSION") {
-            const tensionNotes = [110, 116.54, 110, 123.47, 110, 116.54, 130.81, 123.47];
-            const note = tensionNotes[bgMusicStep % tensionNotes.length];
-            playTone(55, 'sine', 0.22, 0, 0.38 * volScale);
-            playTone(55, 'sine', 0.16, 0.14, 0.28 * volScale);
-            playTone(note * 2, 'triangle', 0.35, 0, 0.16 * volScale);
-        }
-        bgMusicStep++;
-    }, 450);
+    bgAudio.volume = (mode === "TENSION") ? 0.35 : 0.25;
+    if (bgAudio.paused) {
+        bgAudio.play().catch(() => {});
+    }
 }
+
+function stopBgMusic() {
+    bgAudio.pause();
+    bgAudio.currentTime = 0;
+}
+
 
 
 
@@ -498,15 +472,17 @@ async function readQuestionAndOptions(q, opts, cNames) {
     readingAborted = false;
     const b = document.getElementById('buzz-banner');
     b.className = "buzz-banner buzz-reading";
-    b.innerText = "ASCOLTA LA DOMANDA E LE RISPOSTE...";
+    b.innerText = "ASCOLTA LA DOMANDA...";
     document.getElementById('skip-read-btn').style.display = 'inline-block';
-    const speech = q + ". ... " + cNames[0] + ": " + opts[0] + ". ... " + cNames[1] + ": " + opts[1] + ". ... " + cNames[2] + ": " + opts[2] + ". ... " + cNames[3] + ": " + opts[3] + ".";
-    await speakPromise(speech, 1.05);
+
+    await speakPromise(q, 1.05);
+
     if (!readingAborted && !gameEnded) {
         document.getElementById('skip-read-btn').style.display = 'none';
         startPreBuzzCountdown();
     }
 }
+
 
 function skipReading() {
     if (buzzState === "READING") {
@@ -683,7 +659,8 @@ function endGameNow() {
 }
 
 function declareWinner(w, sList = null) {
-    if (typeof stopBgMusic === 'function') stopBgMusic();
+    stopBgMusic();
+    clearInterval(buzzOpenTimer);
     gameEnded = true;
     clearInterval(timerInterval);
     clearInterval(countdownInterval);
@@ -693,26 +670,30 @@ function declareWinner(w, sList = null) {
     document.getElementById('quiz-modal').style.display = 'none';
     document.getElementById('victory-modal').style.display = 'flex';
 
-    const rank = sList || [...players].sort((a, b) => b.score - a.score);
+    const rank = sList || new Array(...players).sort((a, b) => b.score - a.score);
     document.getElementById('winner-name').innerText = w.name.toUpperCase() + " VINCE!";
     document.getElementById('winner-subtitle').innerText = "Campione con " + w.score + " punti e " + w.wedges.filter(Boolean).length + " anelli!";
     document.getElementById('podium-list').innerHTML = rank.map((p, i) => '<div class="podium-row ' + (i === 0 ? 'first' : '') + '"><span>' + (i + 1) + '° <span style="color:' + p.color + '">' + p.name + '</span></span><span>' + p.score + ' pt (' + p.wedges.filter(Boolean).length + ' ★)</span></div>').join('');
 
-    playChampionsAnthem();
+    winAudio.currentTime = 0;
+    winAudio.play().catch(() => {});
+
     speakQuick("Partita terminata! Il vincitore è " + w.name + " con " + w.score + " punti! Complimenti!");
 
     let fc = 0;
     const lp = setInterval(() => {
         const st = fc % 2 === 0 ? 1 : 0;
-        setBuzzLEDs([st, 1 - st, st, 1 - st]);
+        setBuzzLEDs(new Array(st, 1 - st, st, 1 - st));
         fc++;
-        if (fc > 16) { clearInterval(lp); setBuzzLEDs([0, 0, 0, 0]); }
+        if (fc > 16) { clearInterval(lp); setBuzzLEDs(new Array(0, 0, 0, 0)); }
     }, 300);
 }
 
-
 function resetGame() {
-    if (typeof stopBgMusic === 'function') stopBgMusic();
+    stopBgMusic();
+    winAudio.pause();
+    winAudio.currentTime = 0;
+    clearInterval(buzzOpenTimer);
     clearInterval(timerInterval);
     clearInterval(countdownInterval);
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -722,9 +703,9 @@ function resetGame() {
     buzzState = "IDLE";
     buzzedPlayerIdx = -1;
     currentPlayerIdx = 0;
-    players = [];
+    players = new Array();
     onlinePool = {};
-    setBuzzLEDs([0, 0, 0, 0]);
+    setBuzzLEDs(new Array(0, 0, 0, 0));
 
     const board = document.getElementById('board');
     if (board) board.querySelectorAll('.tile:not(.center), .pawn').forEach(el => el.remove());
