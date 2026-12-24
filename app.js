@@ -178,10 +178,11 @@ function handleBuzzInput(e) {
     );
     const mOpen = document.getElementById('quiz-modal').style.display === 'flex';
     const rBtn = document.getElementById('roll-btn');
-    if (!mOpen && !rBtn.disabled && players[currentPlayerIdx] && btns[players[currentPlayerIdx].origIdx] && btns[players[currentPlayerIdx].origIdx].r) {
+    if (!mOpen && !rBtn.disabled && btns[0] && btns[0].r) {
         rBtn.click();
         return;
     }
+
     if (buzzState === "OPEN") {
         for (let i = 0; i < players.length; i++) {
             if (btns[players[i].origIdx] && btns[players[i].origIdx].r) {
