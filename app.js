@@ -328,8 +328,6 @@ async function startGame() {
     if (players.length < 2) { alert("Inserisci almeno 2 giocatori!"); return; }
     const sBtn = document.getElementById('start-btn');
     sBtn.disabled = true;
-    sBtn.innerText = "SCARICAMENTO DOMANDE ONLINE...";
-    await fetchOnlineQuestions(CATEGORIES, document.getElementById('difficulty-select').value);
     document.getElementById('setup-screen').style.display = 'none';
     document.getElementById('game-screen').style.display = 'grid';
     buildBoard();
@@ -762,40 +760,52 @@ async function declareWinner(w, sList = null) {
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     if (recognition) { try { recognition.stop(); } catch(e) {} }
 
-    document.getElementById('quiz-modal').style.display = 'none';
-    document.getElementById('victory-modal').style.display = 'flex';
+    const qModal = document.getElementById('quiz-modal');
+    const vModal = document.getElementById('victory-modal');
+    if (qModal) qModal.style.display = 'none';
+    if (vModal) vModal.style.display = 'flex';
 
-    const rank = sList || new Array(...players).sort((a, b) => b.score - a.score);
+    const rank = sList || [...players].sort((a, b) => b.score - a.score);
     document.getElementById('winner-name').innerText = w.name.toUpperCase() + " VINCE!";
     document.getElementById('winner-subtitle').innerText = "Campione con " + w.score + " punti e " + w.wedges.filter(Boolean).length + " anelli!";
     document.getElementById('podium-list').innerHTML = rank.map((p, i) => '<div class="podium-row ' + (i === 0 ? 'first' : '') + '"><span>' + (i + 1) + '° <span style="color:' + p.color + '">' + p.name + '</span></span><span>' + p.score + ' pt (' + p.wedges.filter(Boolean).length + ' ★)</span></div>').join('');
 
+    // Avvia i fuochi d'artificio (forzando pointer-events: none per non bloccare i clic)
+    const fw = document.getElementById('fireworks-canvas');
+    if (fw) {
+        fw.style.pointerEvents = 'none';
+        fw.style.zIndex = '201';
+    }
+    if (typeof startFireworks === 'function') startFireworks();
+
     let fc = 0;
     const lp = setInterval(() => {
         const st = fc % 2 === 0 ? 1 : 0;
-        setBuzzLEDs(new Array(st, 1 - st, st, 1 - st));
+        setBuzzLEDs([st, 1 - st, st, 1 - st]);
         fc++;
-        if (fc > 16) { clearInterval(lp); setBuzzLEDs(new Array(0, 0, 0, 0)); }
+        if (fc > 16) { clearInterval(lp); setBuzzLEDs([0, 0, 0, 0]); }
     }, 300);
 
-    startFireworks();
-    // 1. Prima la voce annuncia il vincitore
+    // Prima la voce annuncia il vincitore
     await speakPromise("Partita terminata! Il vincitore è " + w.name + " con " + w.score + " punti! Complimenti!", 1.05);
 
-    // 2. Subito dopo parte la musica della vittoria a volume ridotto (25%)
-    if (gameEnded) {
-           winAudio.volume = 0.25;
+    // Poi parte la musica della vittoria a volume basso
+    if (gameEnded && typeof winAudio !== 'undefined') {
+        winAudio.volume = 0.25;
         winAudio.currentTime = 0;
         winAudio.play().catch(() => {});
     }
 }
 
 
+
 function resetGame() {
-    stopBgMusic();
-    stopFireworks();
-    winAudio.pause();
-    winAudio.currentTime = 0;
+    if (typeof stopFireworks === 'function') stopFireworks();
+    if (typeof stopBgMusic === 'function') stopBgMusic();
+    if (typeof winAudio !== 'undefined') {
+        winAudio.pause();
+        winAudio.currentTime = 0;
+    }
     clearInterval(buzzOpenTimer);
     clearInterval(timerInterval);
     clearInterval(countdownInterval);
@@ -806,9 +816,8 @@ function resetGame() {
     buzzState = "IDLE";
     buzzedPlayerIdx = -1;
     currentPlayerIdx = 0;
-    players = new Array();
-    onlinePool = {};
-    setBuzzLEDs(new Array(0, 0, 0, 0));
+    players = [];
+    setBuzzLEDs([0, 0, 0, 0]);
 
     const board = document.getElementById('board');
     if (board) board.querySelectorAll('.tile:not(.center), .pawn').forEach(el => el.remove());
@@ -824,5 +833,3 @@ function resetGame() {
     document.getElementById('game-screen').style.display = 'none';
     document.getElementById('setup-screen').style.display = 'block';
 }
-
-
