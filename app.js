@@ -26,6 +26,14 @@ function playWrongSound() {
     playTone(150, 'sawtooth', 0.4, 0.2);
 }
 
+function playCorrectSound() {
+    playTone(523.25, 'triangle', 0.12, 0, 0.35);    // Do
+    playTone(659.25, 'triangle', 0.12, 0.08, 0.35); // Mi
+    playTone(783.99, 'triangle', 0.12, 0.16, 0.35); // Sol
+    playTone(1046.50, 'sine', 0.35, 0.24, 0.4);     // Do alto
+}
+
+
 const bgAudio = new Audio('sottofondo.mp3');
 bgAudio.loop = true;
 
@@ -609,12 +617,15 @@ function checkAnswer(selIdx, btn) {
     setBuzzLEDs(new Array(0, 0, 0, 0));
     const { catIdx, isHQ, isFinal, correctIdx } = currentQuizData, btns = document.querySelectorAll('.option-btn');
     btns.forEach(b => b.disabled = true);
-    const ok = selIdx === correctIdx;
+        const ok = selIdx === correctIdx;
     if (btn) btn.classList.add(ok ? 'correct' : 'wrong');
-    if (!ok) {
+    if (ok) {
+        playCorrectSound();
+    } else {
         playWrongSound();
         if (btns[correctIdx]) btns[correctIdx].classList.add('correct');
     }
+
     setTimeout(() => {
         document.getElementById('quiz-modal').style.display = 'none';
         startBgMusic("BOARD");
