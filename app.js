@@ -21,8 +21,8 @@ function playBuzzSound() {
     playTone(880, 'sawtooth', 0.3, 0.1);
 }
 
-const correctAudio = new Audio('giusta.mp3');
-const wrongAudio = new Audio('sbagliata.mp3');
+const correctAudio = new Audio('giusto.mp3');
+const wrongAudio = new Audio('sbagliato.mp3');
 
 function playCorrectSound() {
     correctAudio.volume = 0.6;
