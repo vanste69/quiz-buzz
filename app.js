@@ -21,18 +21,20 @@ function playBuzzSound() {
     playTone(880, 'sawtooth', 0.3, 0.1);
 }
 
-function playWrongSound() {
-    playTone(220, 'sawtooth', 0.25, 0);
-    playTone(150, 'sawtooth', 0.4, 0.2);
-}
+const correctAudio = new Audio('giusta.mp3');
+const wrongAudio = new Audio('sbagliata.mp3');
 
 function playCorrectSound() {
-    playTone(523.25, 'triangle', 0.12, 0, 0.35);    // Do
-    playTone(659.25, 'triangle', 0.12, 0.08, 0.35); // Mi
-    playTone(783.99, 'triangle', 0.12, 0.16, 0.35); // Sol
-    playTone(1046.50, 'sine', 0.35, 0.24, 0.4);     // Do alto
+    correctAudio.volume = 0.6;
+    correctAudio.currentTime = 0;
+    correctAudio.play().catch(() => {});
 }
 
+function playWrongSound() {
+    wrongAudio.volume = 0.6;
+    wrongAudio.currentTime = 0;
+    wrongAudio.play().catch(() => {});
+}
 
 const bgAudio = new Audio('sottofondo.mp3');
 bgAudio.loop = true;
