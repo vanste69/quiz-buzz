@@ -105,7 +105,7 @@ function playWelcomeMessage() {
     window.speechSynthesis.cancel();
 
     // SCRIVI QUI IL TUO MESSAGGIO DI BENVENUTO:
-    const testoBenvenuto = "Benvenuti a tutti a questa serata di sfida! Preparate i pulsanti, scaldate i riflessi e che vinca il migliore!";
+    const testoBenvenuto = "Ciao, sono Stefano. Grazie a tutti per aver partecipato a questo bellissimo pranzo di natale. Grazie soprattutto a Sara per il suo impegno per rendere questo evento sempre speciale! Vi ricordo che al primo classificato andra un prosciutto, ma poiche' il programma l'ho fatto io, sicuramente ho trovato il modo di non farvi vincere. Preparate i pulsanti, scaldate i riflessi e che vinca il migliore! ossia IO!";
 
     const voices = window.speechSynthesis.getVoices();
     const itVoices = voices.filter(v => v.lang.toLowerCase().includes('it'));
