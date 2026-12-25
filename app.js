@@ -100,6 +100,31 @@ function speakQuick(txt) {
         window.speechSynthesis.speak(u);
     }
 }
+function playWelcomeMessage() {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+
+    // SCRIVI QUI IL TUO MESSAGGIO DI BENVENUTO:
+    const testoBenvenuto = "Benvenuti a tutti a questa serata di sfida! Preparate i pulsanti, scaldate i riflessi e che vinca il migliore!";
+
+    const voices = window.speechSynthesis.getVoices();
+    const itVoices = voices.filter(v => v.lang.toLowerCase().includes('it'));
+
+    // Cerca una voce maschile italiana (es. Diego su Edge, Cosimo su Windows, Luca, ecc.)
+    const maleVoice = itVoices.find(v => v.name.includes('Diego') && v.name.includes('Natural')) ||
+                      itVoices.find(v => v.name.includes('Diego') || v.name.includes('Cosimo') || v.name.includes('Luca') || v.name.includes('Giuseppe') || v.name.toLowerCase().includes('male')) ||
+                      itVoices[0] || null;
+
+    setTimeout(() => {
+        const u = new SpeechSynthesisUtterance(testoBenvenuto);
+        u.lang = 'it-IT';
+        if (maleVoice) u.voice = maleVoice;
+        u.rate = 0.98;
+        u.pitch = 0.9; // Tono leggermente più profondo da presentatore
+        window.speechSynthesis.speak(u);
+    }, 60);
+}
+
 
 let recognition = null;
 function initVoiceCommands() {
@@ -243,6 +268,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
     bindClick('btn-usb', connectBuzzControllers);
     bindClick('start-btn', startGame);
+    bindClick('btn-welcome', playWelcomeMessage);
     bindClick('btn-end', endGameNow);
     bindClick('roll-btn', rollDice);
     bindClick('skip-read-btn', skipReading);
